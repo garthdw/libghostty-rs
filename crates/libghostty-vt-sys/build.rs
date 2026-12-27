@@ -6,9 +6,9 @@ use std::path::{Path, PathBuf};
 // Kept at top level because flake.nix's bindings-fresh check matches these
 // lines verbatim.
 #[cfg(feature = "vendored")]
-const GHOSTTY_COMMIT: &str = "58deb5fb92503433c9da25047f9e7932b0ef1a2c";
+const GHOSTTY_COMMIT: &str = "277bf810a6c08c4e8460c2afd7d2d00ce92bfb6d";
 #[cfg(feature = "vendored")]
-const GHOSTTY_VERSION: &str = "1.1.0";
+const GHOSTTY_VERSION: &str = "1.1.1-dev";
 
 /// File name of the static archive on Windows. Ghostty installs it under this
 /// name for every Windows ABI so it does not collide with `ghostty-vt.lib`,
@@ -242,7 +242,7 @@ mod vendored {
     use super::{GHOSTTY_COMMIT, GHOSTTY_VERSION, LinkMode, link_install};
 
     const GHOSTTY_TARBALL_SHA256: &str =
-        "e6bc7f1299b57c74c61fbf8d8a05cc102974d0a848731dae568bb7a362eee570";
+        "25ea23f7462c4e4c367f770ba67e446126a96c4e0b1e2439de22041f4430879a";
 
     /// Build libghostty-vt from source via zig. The zig build itself generates
     /// shared and static artifacts plus pkg-config files in `share/pkgconfig/`.
@@ -413,33 +413,32 @@ mod vendored {
     }
 
     /// Cache a verified, completely extracted source release under Cargo's OUT_DIR.
-    /// Use the release's source distribution, not GitHub's generated tag archive:
-    /// only the former includes LIB_VERSION and the packaged library sources.
+    /// The commit has no release, so this is GitHub's archive of it, which Ghostty
+    /// builds as a dev version for want of a LIB_VERSION.
     /// A failed download or extraction never writes the completion stamp, and
     /// network failures never silently switch to a different library or source.
     fn fetch_ghostty(out_dir: &Path) -> PathBuf {
         eprintln!("Using Ghostty {GHOSTTY_VERSION} (source revision {GHOSTTY_COMMIT})");
-        let name = format!("libghostty-vt-{GHOSTTY_VERSION}.tar.gz");
+        let name = format!("{GHOSTTY_COMMIT}.tar.gz");
         // Keep the unpacked directory name short rather than using the 64-char
         // SHA-256: Cargo's OUT_DIR on Windows is already deep, and a long parent
         // pushes Zig's `zig-pkg/uucode-...` working directory past MAX_PATH.
         let unpacked = out_dir.join("src");
         let stamp = unpacked.join(".complete");
         if std::fs::read_to_string(&stamp).ok().as_deref() == Some(GHOSTTY_TARBALL_SHA256) {
-            return unpacked.join(format!("libghostty-vt-{GHOSTTY_VERSION}"));
+            return unpacked.join(format!("ghostty-{GHOSTTY_COMMIT}"));
         }
 
         let archive = out_dir.join(&name);
         let partial = out_dir.join(format!("{name}.part"));
         if !archive.exists() {
-            let url =
-                format!("https://release.files.ghostty.org/libghostty-vt/{GHOSTTY_VERSION}/{name}");
+            let url = format!("https://github.com/ghostty-org/ghostty/archive/{name}");
             eprintln!("Downloading {url}");
             let agent: ureq::Agent = ureq::Agent::config_builder()
                 .timeout_global(Some(std::time::Duration::from_secs(120)))
                 .build()
                 .into();
-            let mut response = agent.get(&url).call().expect("download Ghostty release");
+            let mut response = agent.get(&url).call().expect("download Ghostty source");
             let mut file = std::fs::File::create(&partial).expect("create release download");
             std::io::copy(&mut response.body_mut().as_reader(), &mut file)
                 .expect("read release download");
@@ -466,7 +465,7 @@ mod vendored {
             .unpack(&unpacked)
             .expect("extract release tarball");
         std::fs::write(stamp, GHOSTTY_TARBALL_SHA256).expect("mark release extraction complete");
-        unpacked.join(format!("libghostty-vt-{GHOSTTY_VERSION}"))
+        unpacked.join(format!("ghostty-{GHOSTTY_COMMIT}"))
     }
 
     /// The platform directory inside `ghostty-vt.xcframework` for an iOS Rust
