@@ -131,6 +131,16 @@ keys! {
                 MOUSE_TRACKING as is_mouse_tracking
             }
         }
+        MouseShiftCapture: bool {
+            get {
+                /// Whether the program wants mouse events while Shift is held, rather than
+                /// leaving Shift to the terminal, for example to select text.
+                ///
+                /// `None` until the program sets it with XTSHIFTESCAPE (`CSI > Ps s`), so
+                /// that the embedder can apply its own default.
+                MOUSE_SHIFT_CAPTURE as mouse_shift_capture (optional)
+            }
+        }
         VtProcessingError: bool {
             get {
                 /// Whether VT processing encountered a non-gracefully handled error that

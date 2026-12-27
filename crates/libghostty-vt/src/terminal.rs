@@ -814,6 +814,16 @@ pub struct ScreenMemoryUsage {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn mouse_shift_capture_is_unset_until_the_program_asks() {
+        let mut terminal = Terminal::new(80, 24).unwrap();
+        assert_eq!(terminal.mouse_shift_capture().unwrap(), None);
+        terminal.vt_write(b"\x1b[>1s");
+        assert_eq!(terminal.mouse_shift_capture().unwrap(), Some(true));
+        terminal.vt_write(b"\x1b[>0s");
+        assert_eq!(terminal.mouse_shift_capture().unwrap(), Some(false));
+    }
     use crate::RenderState;
     use crate::effect::MockPty;
     use crate::grid_ref::TrackedGridRef;
