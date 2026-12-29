@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 // Kept at top level because flake.nix's bindings-fresh check matches these
 // lines verbatim.
 #[cfg(feature = "vendored")]
-const GHOSTTY_COMMIT: &str = "277bf810a6c08c4e8460c2afd7d2d00ce92bfb6d";
+const GHOSTTY_COMMIT: &str = "de9e64492d68819d017548a7a2fe9f46ae726478";
 #[cfg(feature = "vendored")]
 const GHOSTTY_VERSION: &str = "1.1.1-dev";
 
@@ -242,7 +242,7 @@ mod vendored {
     use super::{GHOSTTY_COMMIT, GHOSTTY_VERSION, LinkMode, link_install};
 
     const GHOSTTY_TARBALL_SHA256: &str =
-        "25ea23f7462c4e4c367f770ba67e446126a96c4e0b1e2439de22041f4430879a";
+        "f70ca8834a780cff488246a3ee24a00b838402f014dcdf71a7598eacd81fcf87";
 
     /// Build libghostty-vt from source via zig. The zig build itself generates
     /// shared and static artifacts plus pkg-config files in `share/pkgconfig/`.
