@@ -1232,6 +1232,9 @@ pub mod keys {
         }
     }
 
+    // Renderers call several of these for every cell of a frame, and without
+    // `#[inline]` they stay calls in the renderer's crate unless it uses LTO.
+    // The getters of `screen::Cell` go without, as it slows `cells_raw` loops.
     value::keys! {
         impl<'alloc, 's> super::CellIteration<'alloc, 's> {
             tags get = RenderStateRowCellsData, set = DoesntExist;
@@ -1239,12 +1242,14 @@ pub mod keys {
             RawCell: Cell = ffi::Cell {
                 get {
                     /// The raw cell value.
+                    #[inline]
                     RAW as raw_cell
                 }
             }
             Style: crate::style::Style = ffi::Style {
                 get {
                     /// The style for the current cell.
+                    #[inline]
                     STYLE as style
                 }
             }
@@ -1258,6 +1263,7 @@ pub mod keys {
                     /// Returns `None` if the cell has no explicit foreground color, in which
                     /// case the caller should use whatever default foreground color it want
                     /// (e.g. the terminal foreground).
+                    #[inline]
                     FG_COLOR as fg_color (optional)
                 }
             }
@@ -1272,6 +1278,7 @@ pub mod keys {
                     /// Returns `None` if the cell has no background color, in which case the
                     /// caller should use whatever default background color it wants
                     /// (e.g. the terminal background).
+                    #[inline]
                     BG_COLOR as bg_color (optional)
                 }
             }
@@ -1280,6 +1287,7 @@ pub mod keys {
                     /// The total number of grapheme codepoints including the base codepoint.
                     ///
                     /// Returns 0 if the cell has no text.
+                    #[inline]
                     GRAPHEMES_LEN as graphemes_len
                 }
             }
@@ -1294,6 +1302,7 @@ pub mod keys {
                     /// Renderers that can draw cells in spans may be more efficient calling
                     /// [`RowIteration::selection`](super::RowIteration::selection) once per row and applying that range
                     /// directly, avoiding one C API call per cell for selection state.
+                    #[inline]
                     SELECTED as is_selected
                 }
             }
@@ -1304,6 +1313,7 @@ pub mod keys {
                     /// This is equivalent to querying the raw cell's [`Cell::has_styling`]
                     /// value, but avoids materializing the raw [`Cell`] for renderers that
                     /// only need to know whether fetching the full style is necessary.
+                    #[inline]
                     HAS_STYLING as has_styling
                 }
             }
@@ -1966,6 +1976,7 @@ impl CellIteration<'_, '_> {
         clippy::should_implement_trait,
         reason = "lending `next` cannot implement trait"
     )]
+    #[inline]
     pub fn next(&mut self) -> Option<&Self> {
         crate::sys::GATE.freeze();
         if unsafe { ffi::ghostty_render_state_row_cells_next(self.iter.0.as_raw()) } {
@@ -2033,6 +2044,7 @@ impl CellIteration<'_, '_> {
     /// `buf`'s allocation is reused and only grows if the cluster does not
     /// fit, so one buffer can serve every cell of a frame. On error, `buf` is
     /// left empty.
+    #[inline]
     pub fn graphemes_utf8(&self, buf: &mut String) -> Result<()> {
         // libghostty writes from the start of the buffer, so start empty.
         buf.clear();

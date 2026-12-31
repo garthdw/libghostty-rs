@@ -127,6 +127,7 @@ pub enum Underline {
 
 impl TryFrom<ffi::Style> for Style {
     type Error = Error;
+    #[inline]
     fn try_from(value: ffi::Style) -> Result<Self> {
         Ok(Self {
             fg_color: StyleColor::try_from(value.fg_color)?,
@@ -170,6 +171,7 @@ impl From<Style> for ffi::Style {
 
 impl TryFrom<ffi::StyleColor> for StyleColor {
     type Error = Error;
+    #[inline]
     fn try_from(value: ffi::StyleColor) -> Result<Self> {
         Ok(match i32::from(value.tag) {
             ffi::StyleColorTag::NONE => Self::None,
