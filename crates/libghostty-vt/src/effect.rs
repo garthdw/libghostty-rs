@@ -150,7 +150,9 @@ macro_rules! effects {
                 $pre:block
             )?
             $(
-                fn post($($ret:ident: $retty:ty),*)
+                // Name the terminal in brackets to change it once the handler's
+                // borrow has ended, since that can call the handler again.
+                fn post$([$term:ident])?($($ret:ident: $retty:ty),*)
                 $(-> $rawretty:ty)?
                 $post:block
             )?
@@ -235,7 +237,10 @@ macro_rules! effects {
                         let handler = unsafe { &mut *userdata.cast::<H>() };
                         <H as $trait>::$fn(handler, &term, $($($arg1, $($args),*)?)?)
                     };
-                    $($post)?
+                    $(
+                        $(let mut $term = term;)?
+                        $post
+                    )?
                 }
 
                 let func: $crate::ffi::$rawfn = Some(trampoline::<H> as _);
@@ -845,39 +850,48 @@ effects! {
     }
 
     /// Effect handler for when the running program asks to resize the
-    /// window, such as with CSI 8 ; rows ; columns t.
+    /// window, such as with CSI 8 ; rows ; columns t or DECCOLM.
     ///
     /// More kinds of requests may be reported in later versions; see
     /// [`ResizeWindow`]. Requests of a kind these bindings don't know are not
-    /// passed to the closure. The terminal is not resized by this: the embedder
-    /// decides whether to allow the request, and if so resizes its window and
-    /// the terminal (with [`Terminal::resize`]). Letting any program resize
-    /// the window is a nuisance at best, so consider making this opt-in for
-    /// users.
+    /// passed to the handler.
+    ///
+    /// You decide whether to allow the request. To allow it, resize your window
+    /// and return its new size. To ignore it, return `None`. Letting any program
+    /// resize the window is a nuisance at best, so consider making this opt-in
+    /// for users.
+    ///
+    /// The terminal is resized to the size you return as soon as the handler
+    /// returns, as if by [`Terminal::resize`], so the rest of the same
+    /// [`Terminal::vt_write`] already uses it. Programs that use DECCOLM often
+    /// draw right after it, so resizing any later leaves their output laid out
+    /// at the old width. A size that [`Terminal::resize`] would reject, such as
+    /// one with no rows, is ignored.
     ///
     /// Without this callback, resize requests are ignored.
     ///
     /// ```rust
     /// use std::num::NonZeroU16;
-    /// use libghostty_vt::{effect, Terminal};
+    /// use libghostty_vt::{effect, report::SizeReportSize, Terminal};
     ///
-    /// #[derive(Default)]
-    /// struct Handler {
-    ///     requested: Option<(Option<NonZeroU16>, Option<NonZeroU16>)>,
-    /// }
+    /// struct Handler;
     ///
     /// impl effect::OnResizeWindow for Handler {
     ///     fn on_resize_window(
     ///         &mut self,
-    ///         _terminal: &Terminal<'_>,
+    ///         terminal: &Terminal<'_>,
     ///         request: effect::ResizeWindow
-    ///     ) {
+    ///     ) -> Option<SizeReportSize> {
     ///         match request {
-    ///             effect::ResizeWindow::Grid { rows, columns } => {
-    ///                 self.requested = Some((rows, columns))
-    ///             },
+    ///             // `None` means keep the current size of that dimension.
+    ///             effect::ResizeWindow::Grid { rows, columns } => Some(SizeReportSize {
+    ///                 rows: rows.map_or(terminal.rows().ok()?, NonZeroU16::get),
+    ///                 columns: columns.map_or(terminal.cols().ok()?, NonZeroU16::get),
+    ///                 cell_width: 8,
+    ///                 cell_height: 16,
+    ///             }),
     ///             // Ignore kinds of requests you don't handle.
-    ///             _ => {}
+    ///             _ => None,
     ///         }
     ///     }
     /// }
@@ -886,22 +900,10 @@ effects! {
     /// let mut terminal = Terminal::new(80, 24)?;
     ///
     /// terminal
-    ///     .register_effects(Handler::default())?
+    ///     .register_effects(Handler)?
     ///     .with_on_resize_window()?;
     /// terminal.vt_write(b"\x1b[8;30;100t");
-    /// # let effects = terminal.effect_handler::<Handler>()?;
-    /// # assert_eq!(effects.requested, Some((NonZeroU16::new(30), NonZeroU16::new(100))));
-    ///
-    /// // The terminal itself keeps its size. Apply the request yourself
-    /// // (`None` means keep the current size of that dimension).
-    /// # assert_eq!((terminal.cols()?, terminal.rows()?), (80, 24));
-    /// let effects = terminal.effect_handler::<Handler>()?;
-    /// if let Some((rows, columns)) = effects.requested {
-    ///     let rows = rows.map_or(terminal.rows()?, NonZeroU16::get);
-    ///     let cols = columns.map_or(terminal.cols()?, NonZeroU16::get);
-    ///     terminal.resize(cols, rows, 8, 16)?;
-    /// }
-    /// # assert_eq!((terminal.cols()?, terminal.rows()?), (100, 30));
+    /// assert_eq!((terminal.cols()?, terminal.rows()?), (100, 30));
     /// # Ok(())
     /// # }
     /// ```
@@ -921,6 +923,18 @@ effects! {
             match unsafe { ResizeWindow::from_raw(request) } {
                 Some(v) => Ok((v, )),
                 None => Err(())
+            }
+        }
+        fn post[terminal](size: Option<SizeReportSize>) {
+            if let Some(size) = size {
+                // There's no caller to report an error to, and a failed resize
+                // leaves the terminal usable at its old size.
+                let _ = terminal.resize(
+                    size.columns,
+                    size.rows,
+                    size.cell_width,
+                    size.cell_height,
+                );
             }
         }
     }
@@ -3505,8 +3519,13 @@ mod tests {
             seen: Vec<ResizeWindow>,
         }
         impl OnResizeWindow for Handler {
-            fn on_resize_window(&mut self, _terminal: &Terminal<'_>, request: ResizeWindow) {
+            fn on_resize_window(
+                &mut self,
+                _terminal: &Terminal<'_>,
+                request: ResizeWindow,
+            ) -> Option<SizeReportSize> {
                 self.seen.push(request);
+                None
             }
         }
 
@@ -3537,6 +3556,86 @@ mod tests {
         );
         // The request alone doesn't resize the terminal.
         assert_eq!(size, (80, 24));
+    }
+
+    /// Answers every resize request with `size`, and records pty writes.
+    struct Resizer {
+        size: SizeReportSize,
+        pty: Vec<u8>,
+    }
+    impl OnResizeWindow for Resizer {
+        fn on_resize_window(
+            &mut self,
+            _terminal: &Terminal<'_>,
+            _request: ResizeWindow,
+        ) -> Option<SizeReportSize> {
+            Some(self.size)
+        }
+    }
+    impl OnPtyWrite for Resizer {
+        fn on_pty_write(&mut self, _terminal: &Terminal<'_>, data: &[u8]) {
+            self.pty.extend_from_slice(data);
+        }
+    }
+
+    fn resizing_terminal(rows: u16, columns: u16) -> Terminal<'static> {
+        let mut terminal = Terminal::new(80, 24).unwrap();
+        terminal
+            .register_effects(Resizer {
+                size: SizeReportSize {
+                    rows,
+                    columns,
+                    cell_width: 8,
+                    cell_height: 16,
+                },
+                pty: Vec::new(),
+            })
+            .unwrap()
+            .with_on_resize_window()
+            .unwrap()
+            .with_on_pty_write()
+            .unwrap();
+        terminal
+    }
+
+    #[test]
+    fn resize_window_applies_the_returned_size_within_the_write() {
+        let mut terminal = resizing_terminal(30, 132);
+        // The cursor can only reach column 132 if the terminal is already
+        // resized when it handles the rest of the write.
+        terminal.vt_write(b"\x1b[8;30;132t\x1b[1;132H");
+        assert_eq!(
+            (terminal.cols().unwrap(), terminal.rows().unwrap()),
+            (132, 30)
+        );
+        assert_eq!(terminal.cursor_x().unwrap(), 131);
+    }
+
+    #[test]
+    fn resize_window_can_reenter_the_handler() {
+        let mut terminal = resizing_terminal(30, 100);
+        // Mode 2048 makes the resize itself report the new size to the pty.
+        terminal.vt_write(b"\x1b[?2048h");
+        terminal
+            .effect_handler_mut::<Resizer>()
+            .unwrap()
+            .pty
+            .clear();
+        terminal.vt_write(b"\x1b[8;30;100t");
+        assert_eq!(
+            terminal.effect_handler::<Resizer>().unwrap().pty,
+            b"\x1b[48;30;100;480;800t"
+        );
+    }
+
+    #[test]
+    fn resize_window_ignores_an_invalid_size() {
+        let mut terminal = resizing_terminal(0, 100);
+        terminal.vt_write(b"\x1b[8;30;100t");
+        assert_eq!(
+            (terminal.cols().unwrap(), terminal.rows().unwrap()),
+            (80, 24)
+        );
     }
 
     #[test]
@@ -3683,8 +3782,13 @@ mod miri_soundness {
             seen: Vec<ResizeWindow>,
         }
         impl OnResizeWindow for Handler {
-            fn on_resize_window(&mut self, _terminal: &Terminal<'_>, request: ResizeWindow) {
+            fn on_resize_window(
+                &mut self,
+                _terminal: &Terminal<'_>,
+                request: ResizeWindow,
+            ) -> Option<SizeReportSize> {
                 self.seen.push(request);
+                None
             }
         }
 
@@ -3710,6 +3814,49 @@ mod miri_soundness {
                 columns: NonZeroU16::new(100),
             }]
         );
+    }
+
+    /// Resizing can report the new size to the pty (mode 2048), which calls
+    /// the same handler again. The trampoline must resize only after its own
+    /// borrow of the handler has ended, or the two would alias.
+    #[test]
+    fn resize_window_can_reenter_the_handler() {
+        #[derive(Default)]
+        struct Handler {
+            pty: Vec<u8>,
+        }
+        impl OnResizeWindow for Handler {
+            fn on_resize_window(
+                &mut self,
+                _terminal: &Terminal<'_>,
+                _request: ResizeWindow,
+            ) -> Option<SizeReportSize> {
+                self.pty.push(b'>');
+                Some(SizeReportSize {
+                    rows: 30,
+                    columns: 100,
+                    cell_width: 8,
+                    cell_height: 16,
+                })
+            }
+        }
+        impl OnPtyWrite for Handler {
+            fn on_pty_write(&mut self, _terminal: &Terminal<'_>, data: &[u8]) {
+                self.pty.extend_from_slice(data);
+            }
+        }
+
+        let mut terminal = Terminal::new(8, 2).unwrap();
+        terminal
+            .register_effects(Handler::default())
+            .unwrap()
+            .with_on_resize_window()
+            .unwrap()
+            .with_on_pty_write()
+            .unwrap();
+        terminal.vt_write(b"resize:grid");
+        let pty = &terminal.effect_handler::<Handler>().unwrap().pty;
+        assert_eq!(pty, b">resized");
     }
 
     /// Upstream may add unknown-sequence kinds and OSC terminators without an

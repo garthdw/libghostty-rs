@@ -55,6 +55,10 @@ mutating functions like [`vt_write()`].
 [`vt_write()`]: Terminal::vt_write
 [`vt_write_until()`]: Terminal::vt_write_until
 
+To allow a window resize request, return the new size from [`OnResizeWindow`]
+instead of calling [`Terminal::resize()`] later. The terminal is then resized
+before it handles the rest of the write.
+
 Don't block, and don't do anything expensive. Further IO processing waits until
 the handler function returns, so a slow handler is a slow terminal.
 
@@ -85,7 +89,7 @@ There are 19 effects:
 | [`OnRenderHold`]          | Synchronized output (mode 2026) begins or ends                      |
 | [`OnSemanticPrompt`]      | Shell reports a prompt or command step via OSC 133                  |
 | [`OnReset`]               | Full reset (RIS, `ESC c`)                                           |
-| [`OnResizeWindow`]        | Window resize request (`CSI 8 t`)                                   |
+| [`OnResizeWindow`]        | Window resize request (`CSI 8 t` or DECCOLM)                        |
 
 [Custom Sequences]: custom-sequences.md#guide-custom-sequences
 

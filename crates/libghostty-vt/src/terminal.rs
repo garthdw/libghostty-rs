@@ -1740,6 +1740,19 @@ mod miri_soundness {
         ffi::Result::SUCCESS
     }
 
+    #[unsafe(no_mangle)]
+    unsafe extern "C" fn ghostty_terminal_resize(
+        terminal: ffi::Terminal,
+        _: u16,
+        _: u16,
+        _: u32,
+        _: u32,
+    ) -> ffi::Result::Type {
+        // SAFETY: This models mode 2048's nested pty write dispatch.
+        unsafe { ghostty_terminal_vt_write(terminal, b"resized".as_ptr(), 7) };
+        ffi::Result::SUCCESS
+    }
+
     unsafe extern "C" fn reply_to_read(
         read: *const ffi::ClipboardRead,
         _: *const ffi::ClipboardReadReply,
