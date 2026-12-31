@@ -33,3 +33,4 @@ libghostty-vt-sys.workspace = true
 all-features = true
 
 [lints]
+workspace = true

@@ -5,6 +5,10 @@
 //! this lives in its own test binary.
 // These call into libghostty, which Miri cannot execute.
 #![cfg(all(feature = "kitty-graphics", feature = "png", not(miri)))]
+#![allow(
+    clippy::unwrap_used,
+    reason = "test helpers unwrap too, outside clippy's exemption for test functions"
+)]
 
 use libghostty_vt::{Terminal, effect, sys};
 

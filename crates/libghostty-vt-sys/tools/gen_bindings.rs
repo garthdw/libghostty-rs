@@ -1,3 +1,9 @@
+#![allow(
+    clippy::unwrap_used,
+    clippy::too_many_lines,
+    reason = "a developer tool run by hand: a panic is its error report"
+)]
+
 use std::env;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -333,7 +339,7 @@ impl ParseCallbacks for Callbacks {
             comment
                 .lines()
                 // Ignore doxygen directives.
-                .filter(|s| !s.trim().starts_with("@"))
+                .filter(|s| !s.trim().starts_with('@'))
                 .collect::<Vec<_>>()
                 .join("\n"),
         )

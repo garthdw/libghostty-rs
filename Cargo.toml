@@ -11,3 +11,17 @@ version = "0.2.1"
 
 [workspace.dependencies]
 libghostty-vt-sys = { path = "crates/libghostty-vt-sys", version = "0.2.1" }
+
+[workspace.lints.rust]
+unused_qualifications = "warn"
+
+[workspace.lints.clippy]
+dbg_macro = "warn"
+unwrap_used = "warn"
+pedantic = { level = "warn", priority = -1 }
+must_use_candidate = "allow"
+
+[profile.profiling]
+inherits = "release"
+strip = false
+debug = true

@@ -185,8 +185,7 @@ mod _first {
                 return Ok(None);
             };
 
-            let minimum_size =
-                std::mem::offset_of!(ffi::TerminalWriteStop, byte) + std::mem::size_of::<u8>();
+            let minimum_size = std::mem::offset_of!(ffi::TerminalWriteStop, byte) + size_of::<u8>();
             if stop.size < minimum_size {
                 return Err(Error::InvalidValue);
             }
@@ -753,7 +752,7 @@ pub struct MemoryUsage {
 impl MemoryUsage {
     fn from_raw(raw: ffi::TerminalMemoryUsage) -> Result<Self> {
         let minimum_size = std::mem::offset_of!(ffi::TerminalMemoryUsage, alternate_image_bytes)
-            + std::mem::size_of::<u64>();
+            + size_of::<u64>();
         if raw.size < minimum_size {
             return Err(Error::InvalidValue);
         }

@@ -27,7 +27,6 @@ use std::{
     ptr::NonNull,
 };
 
-#[cfg(feature = "allocator_api")]
 use std::alloc;
 
 use crate::{
@@ -271,10 +270,10 @@ unsafe extern "C" fn rust_global_alloc(
     alignment: u8,
     _ret_addr: usize,
 ) -> *mut c_void {
-    let Ok(layout) = std::alloc::Layout::from_size_align(len, 1 << alignment) else {
+    let Ok(layout) = alloc::Layout::from_size_align(len, 1 << alignment) else {
         return std::ptr::null_mut();
     };
-    unsafe { std::alloc::alloc(layout).cast::<c_void>() }
+    unsafe { alloc::alloc(layout).cast::<c_void>() }
 }
 
 unsafe extern "C" fn rust_global_free(
@@ -284,10 +283,10 @@ unsafe extern "C" fn rust_global_free(
     alignment: u8,
     _ret_addr: usize,
 ) {
-    let Ok(layout) = std::alloc::Layout::from_size_align(len, 1 << alignment) else {
+    let Ok(layout) = alloc::Layout::from_size_align(len, 1 << alignment) else {
         return;
     };
-    unsafe { std::alloc::dealloc(mem.cast::<u8>(), layout) }
+    unsafe { alloc::dealloc(mem.cast::<u8>(), layout) }
 }
 unsafe extern "C" fn rust_global_remap(
     _allocator: *mut c_void,
@@ -297,10 +296,10 @@ unsafe extern "C" fn rust_global_remap(
     new_len: usize,
     _ret_addr: usize,
 ) -> *mut c_void {
-    let Ok(layout) = std::alloc::Layout::from_size_align(old_len, 1 << alignment) else {
+    let Ok(layout) = alloc::Layout::from_size_align(old_len, 1 << alignment) else {
         return std::ptr::null_mut();
     };
-    unsafe { std::alloc::realloc(mem.cast::<u8>(), layout, new_len).cast::<c_void>() }
+    unsafe { alloc::realloc(mem.cast::<u8>(), layout, new_len).cast::<c_void>() }
 }
 
 //------------------------------------
@@ -317,9 +316,7 @@ impl<'ctx, A: alloc::Allocator> From<&'ctx A> for Allocator<'ctx> {
     fn from(value: &'ctx A) -> Self {
         Self {
             inner: ffi::Allocator {
-                ctx: std::ptr::from_ref(value)
-                    .cast_mut()
-                    .cast::<std::ffi::c_void>(),
+                ctx: std::ptr::from_ref(value).cast_mut().cast::<c_void>(),
                 vtable: &ffi::AllocatorVtable {
                     alloc: Some(alloc::<A>),
                     free: Some(free::<A>),

@@ -2,6 +2,10 @@
 //! real library.
 // These call into libghostty, which Miri cannot execute.
 #![cfg(not(miri))]
+#![allow(
+    clippy::unwrap_used,
+    reason = "test helpers unwrap too, outside clippy's exemption for test functions"
+)]
 
 use libghostty_vt::{Error, Terminal, search::Search};
 

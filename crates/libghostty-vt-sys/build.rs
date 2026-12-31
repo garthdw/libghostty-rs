@@ -234,6 +234,7 @@ fn emit_include_metadata(include_paths: &[PathBuf]) {
 #[cfg(feature = "vendored")]
 mod vendored {
     use std::env;
+    use std::fmt::Write;
     use std::path::{Path, PathBuf};
     use std::process::Command;
 
@@ -407,14 +408,14 @@ mod vendored {
         }
 
         match env::var("OPT_LEVEL").as_deref() {
-            Ok("s") | Ok("z") => "ReleaseSmall",
+            Ok("s" | "z") => "ReleaseSmall",
             _ => "ReleaseFast",
         }
     }
 
-    /// Cache a verified, completely extracted source release under Cargo's OUT_DIR.
+    /// Cache a verified, completely extracted source release under Cargo's `OUT_DIR`.
     /// The commit has no release, so this is GitHub's archive of it, which Ghostty
-    /// builds as a dev version for want of a LIB_VERSION.
+    /// builds as a dev version for want of a `LIB_VERSION`.
     /// A failed download or extraction never writes the completion stamp, and
     /// network failures never silently switch to a different library or source.
     fn fetch_ghostty(out_dir: &Path) -> PathBuf {
@@ -446,10 +447,10 @@ mod vendored {
 
         let downloaded = if archive.exists() { &archive } else { &partial };
         let bytes = std::fs::read(downloaded).expect("read cached release download");
-        let actual: String = Sha256::digest(&bytes)
-            .iter()
-            .map(|byte| format!("{byte:02x}"))
-            .collect();
+        let mut actual = String::new();
+        for byte in Sha256::digest(&bytes) {
+            write!(actual, "{byte:02x}").expect("write to a string");
+        }
         if actual != GHOSTTY_TARBALL_SHA256 {
             std::fs::remove_file(downloaded).expect("remove invalid release download");
             panic!("SHA-256 mismatch for {name}: expected {GHOSTTY_TARBALL_SHA256}, got {actual}");
