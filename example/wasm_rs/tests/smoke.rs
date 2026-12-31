@@ -5,7 +5,7 @@ use std::{
     mem::{align_of, offset_of, size_of},
 };
 
-use libghostty_vt::{alloc::Allocator, effect, ffi, fmt::Formatter, RenderState, Terminal};
+use libghostty_vt::{RenderState, Terminal, alloc::Allocator, effect, ffi, fmt::Formatter};
 
 /// Exercise the same public Rust API used on native targets.
 /// A failed assertion traps, which makes the host runner fail as well.
