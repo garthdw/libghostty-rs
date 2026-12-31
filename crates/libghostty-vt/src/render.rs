@@ -820,7 +820,7 @@ impl<'alloc> RenderState<'alloc> {
 }
 
 impl value::sealed::Sealed for RenderState<'_> {}
-impl value::Source for RenderState<'_> {
+impl Source for RenderState<'_> {
     fn get_optional<G>(&self, seed: G::Seed) -> Result<Option<G::Value<'_>>>
     where
         G: value::Getter<Self>,
@@ -899,7 +899,7 @@ pub mod keys {
     #[derive(Debug, Clone, Copy)]
     pub struct Dirty;
     impl Sealed for Dirty {}
-    impl value::Key<super::Snapshot<'_, '_>> for Dirty {
+    impl Key<super::Snapshot<'_, '_>> for Dirty {
         type Seed = ();
         type CVal = ffi::RenderStateDirty::Type;
         type Value<'src> = super::Dirty;
@@ -1605,7 +1605,7 @@ impl Snapshot<'_, '_> {
 }
 
 impl value::sealed::Sealed for Snapshot<'_, '_> {}
-impl value::Source for Snapshot<'_, '_> {
+impl Source for Snapshot<'_, '_> {
     fn get_optional<G>(&self, seed: G::Seed) -> Result<Option<G::Value<'_>>>
     where
         G: value::Getter<Self>,
@@ -1795,7 +1795,7 @@ impl RowIteration<'_, '_> {
 }
 
 impl value::sealed::Sealed for RowIteration<'_, '_> {}
-impl value::Source for RowIteration<'_, '_> {
+impl Source for RowIteration<'_, '_> {
     fn get_optional<G>(&self, seed: G::Seed) -> Result<Option<G::Value<'_>>>
     where
         G: value::Getter<Self>,
@@ -2073,7 +2073,7 @@ impl CellIteration<'_, '_> {
 }
 
 impl value::sealed::Sealed for CellIteration<'_, '_> {}
-impl value::Source for CellIteration<'_, '_> {
+impl Source for CellIteration<'_, '_> {
     fn get_optional<G>(&self, seed: G::Seed) -> Result<Option<G::Value<'_>>>
     where
         G: value::Getter<Self>,
@@ -2237,7 +2237,7 @@ impl ImageIteration<'_, '_> {
 }
 
 impl value::sealed::Sealed for ImageIteration<'_, '_> {}
-impl value::Source for ImageIteration<'_, '_> {
+impl Source for ImageIteration<'_, '_> {
     fn get_optional<G>(&self, seed: G::Seed) -> Result<Option<G::Value<'_>>>
     where
         G: value::Getter<Self>,
@@ -2386,7 +2386,7 @@ pub struct RowSelection {
 impl RowSelection {
     fn from_raw(raw: ffi::RenderStateRowSelection) -> Result<Self> {
         let minimum_size =
-            std::mem::offset_of!(ffi::RenderStateRowSelection, end_x) + std::mem::size_of::<u16>();
+            std::mem::offset_of!(ffi::RenderStateRowSelection, end_x) + size_of::<u16>();
         if raw.size < minimum_size {
             return Err(Error::InvalidValue);
         }

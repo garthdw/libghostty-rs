@@ -3,6 +3,8 @@
 #![allow(non_snake_case)]
 #![allow(non_upper_case_globals)]
 #![allow(clippy::all)]
+// `bindings.rs` is generated, and its docs are Ghostty's C header comments.
+#![allow(clippy::pedantic)]
 #![allow(rustdoc::all)]
 
 mod bindings;
@@ -26,7 +28,7 @@ macro_rules! sized {
     }};
 }
 
-impl<S> From<S> for bindings::String
+impl<S> From<S> for String
 where
     S: Deref<Target = [u8]>,
 {
@@ -38,7 +40,7 @@ where
     }
 }
 
-impl bindings::String {
+impl String {
     /// Borrow the string as raw bytes. A null pointer is treated as an empty
     /// string; the C API does not promise a non-null pointer for zero-length
     /// strings, and `slice::from_raw_parts` requires one even at length zero.
@@ -77,10 +79,7 @@ mod tests {
     #[test]
     fn sized_macro_sets_the_size_field() {
         let colors = crate::sized!(bindings::RenderStateColors);
-        assert_eq!(
-            colors.size,
-            core::mem::size_of::<bindings::RenderStateColors>()
-        );
+        assert_eq!(colors.size, size_of::<bindings::RenderStateColors>());
     }
 
     #[test]

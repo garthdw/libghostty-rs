@@ -1,4 +1,4 @@
-use libghostty_vt::{alloc::Allocator, error::Error, Terminal};
+use libghostty_vt::{Terminal, alloc::Allocator, error::Error};
 use std::{alloc, cell::Cell, ptr::NonNull};
 
 // The allocator's state. This example only counts, so it can check at

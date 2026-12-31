@@ -1,0 +1,3 @@
+allow-private-module-inception = true
+# A failed unwrap is how a test reports a problem.
+allow-unwrap-in-tests = true

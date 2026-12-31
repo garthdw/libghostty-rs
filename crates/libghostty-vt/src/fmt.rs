@@ -387,6 +387,11 @@ pub enum Format {
 
 #[cfg(all(test, not(miri)))]
 mod tests {
+    #![allow(
+        clippy::unwrap_used,
+        reason = "test helpers unwrap too, outside clippy's exemption for test functions"
+    )]
+
     use super::*;
 
     /// A writer that accepts at most one byte per write, counting calls.

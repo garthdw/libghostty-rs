@@ -429,7 +429,7 @@ pub struct EncoderSize {
 impl From<EncoderSize> for ffi::MouseEncoderSize {
     fn from(value: EncoderSize) -> Self {
         Self {
-            size: std::mem::size_of::<Self>(),
+            size: size_of::<Self>(),
             screen_width: value.screen_width,
             screen_height: value.screen_height,
             cell_width: value.cell_width,

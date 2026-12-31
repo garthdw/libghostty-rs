@@ -693,6 +693,11 @@ impl std::iter::FusedIterator for Matches<'_> {}
 
 #[cfg(all(test, not(miri)))]
 mod tests {
+    #![allow(
+        clippy::unwrap_used,
+        reason = "test helpers unwrap too, outside clippy's exemption for test functions"
+    )]
+
     use super::*;
 
     /// Drive a search with feeds and ticks, as an interactive embedder would.

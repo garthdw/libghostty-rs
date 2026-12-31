@@ -6,8 +6,8 @@ use libghostty_vt::{
     error::Error,
     point::{Coordinate, Point},
     render::{CellIterator, Dirty, RenderState, RowIterator},
-    terminal::{Terminal, CursorStyle},
     style::Underline,
+    terminal::{CursorStyle, Terminal},
 };
 
 fn main() -> Result<(), Error> {

@@ -408,7 +408,7 @@ effects! {
         fn on_size();
         fn with_on_size();
 
-        fn pre(out: *mut ffi::SizeReportSize) {}
+        fn pre(out: *mut SizeReportSize) {}
         fn post(value: Option<SizeReportSize>) -> bool {
             if let Some(value) = value {
                 // SAFETY: Out pointer is assumed to be valid.
@@ -2279,7 +2279,7 @@ pub(crate) struct MockPty {
 }
 
 #[cfg(test)]
-impl crate::effect::OnPtyWrite for MockPty {
+impl OnPtyWrite for MockPty {
     fn on_pty_write<'t>(&mut self, _terminal: &'t Terminal<'_>, data: &'t [u8]) {
         self.pty.extend_from_slice(data);
     }

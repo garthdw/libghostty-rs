@@ -23,8 +23,7 @@ use nix::sys::wait;
 
 use libghostty_vt::{
     alloc::Bytes,
-    build_info, color,
-    effect,
+    build_info, color, effect,
     key::{self, Key},
     kitty::graphics::{self, Graphics},
     mouse,
@@ -32,8 +31,8 @@ use libghostty_vt::{
     render::{CellIterator, ImageIterator, ImageLayer, ImageProtocol, RenderState, RowIterator},
     report::{ColorScheme, SizeReportSize},
     selection::gesture::{DragEvent, Geometry, Gesture, PressEvent, ReleaseEvent},
-    terminal::{ScrollViewport, Terminal},
     sys::{self, DecodePng, DecodedImage},
+    terminal::{ScrollViewport, Terminal},
 };
 
 use crate::pty::{Child, Pty, PtyError};
@@ -99,7 +98,10 @@ impl effect::OnSize for Handler {
 /// terminal applications can identify the terminal's capabilities.
 /// We report VT220-level conformance with a modest feature set.
 impl effect::OnDeviceAttributes for Handler {
-    fn on_device_attributes(&mut self, _terminal: &Terminal<'_>) -> Option<effect::DeviceAttributes> {
+    fn on_device_attributes(
+        &mut self,
+        _terminal: &Terminal<'_>,
+    ) -> Option<effect::DeviceAttributes> {
         Some(effect::DeviceAttributes {
             // DA1: VT220-level with a few common features.
             primary: effect::PrimaryDeviceAttributes::new(
@@ -196,7 +198,12 @@ async fn main() -> Result<()> {
     // sequences are silently dropped and those programs may hang or
     // fall back to degraded behavior.
     terminal
-        .register_effects(Handler { cols, rows, dims, pty })?
+        .register_effects(Handler {
+            cols,
+            rows,
+            dims,
+            pty,
+        })?
         .with_on_pty_write()?
         .with_on_size()?
         .with_on_device_attributes()?
@@ -1089,10 +1096,7 @@ impl<'alloc> Input<'alloc> {
     /// forwarded to the running application.  Applications that request mouse
     /// tracking get normal events, but Shift provides the common terminal-emulator
     /// escape hatch for selecting text anyway.
-    fn selection_allowed_with_mods(
-        terminal: &Terminal<'alloc>,
-        mods: key::Mods,
-    ) -> Result<bool> {
+    fn selection_allowed_with_mods(terminal: &Terminal<'alloc>, mods: key::Mods) -> Result<bool> {
         let mouse_tracking = terminal.is_mouse_tracking()?;
 
         // When an application has enabled mouse tracking, normal mouse events
@@ -1126,10 +1130,7 @@ impl<'alloc> Input<'alloc> {
     // Decide whether the mouse is over an area where a selection drag can begin.
     // Blank cells are included because terminal selections can start in empty grid
     // space; the check is about selectable geometry, not text contents.
-    fn mouse_over_selectable_text(
-        terminal: &Terminal<'alloc>,
-        dims: Dimensions,
-    ) -> Result<bool> {
+    fn mouse_over_selectable_text(terminal: &Terminal<'alloc>, dims: Dimensions) -> Result<bool> {
         // Test the real terminal grid bounds rather than using the window dimensions:
         // padding and any partially visible trailing pixels are not selectable cells,
         // and the I-beam cursor should not appear there.
@@ -1536,7 +1537,7 @@ mod pty {
 
                     // Distinguish "no data right now" from real errors.
                     Err(Errno::EAGAIN) => return Ok(0),
-                    Err(Errno::EINTR) => {}, // retry the read
+                    Err(Errno::EINTR) => {} // retry the read
                     Err(err) => return Err(PtyError::OtherError(err)),
                 }
             }

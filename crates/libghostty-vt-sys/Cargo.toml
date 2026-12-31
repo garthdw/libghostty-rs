@@ -37,3 +37,6 @@ tar = { version = "0.4", optional = true }
 name = "gen-bindings"
 path = "tools/gen_bindings.rs"
 required-features = ["bindgen-tool"]
+
+[lints]
+workspace = true

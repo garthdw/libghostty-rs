@@ -1,10 +1,11 @@
 use libghostty_vt::{
+    Terminal,
     alloc::{Allocator, Bytes},
     effect,
     error::Error,
     kitty::graphics::Graphics,
     render::{ImageIterator, ImageProtocol, RenderState, Snapshot},
-    sys, Terminal,
+    sys,
 };
 use std::sync::atomic::{AtomicUsize, Ordering};
 

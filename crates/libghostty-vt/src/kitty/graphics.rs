@@ -296,7 +296,7 @@ impl Graphics<'_> {
 }
 
 impl value::sealed::Sealed for Graphics<'_> {}
-impl value::Source for Graphics<'_> {
+impl Source for Graphics<'_> {
     fn get_optional<G>(&self, seed: G::Seed) -> Result<Option<G::Value<'_>>>
     where
         G: value::Getter<Self>,
@@ -339,7 +339,7 @@ impl Image<'_> {
     }
 }
 impl value::sealed::Sealed for Image<'_> {}
-impl value::Source for Image<'_> {
+impl Source for Image<'_> {
     fn get_optional<G>(&self, seed: G::Seed) -> Result<Option<G::Value<'_>>>
     where
         G: value::Getter<Self>,
@@ -841,7 +841,7 @@ impl<'t> PlacementIteration<'t, '_> {
 }
 
 impl value::sealed::Sealed for PlacementIteration<'_, '_> {}
-impl value::Source for PlacementIteration<'_, '_> {
+impl Source for PlacementIteration<'_, '_> {
     fn get_optional<G>(&self, seed: G::Seed) -> Result<Option<G::Value<'_>>>
     where
         G: value::Getter<Self>,
@@ -939,7 +939,7 @@ impl PlacementRenderInfo {
     fn from_raw(raw: ffi::KittyGraphicsPlacementRenderInfo) -> Result<Self> {
         let minimum_size =
             std::mem::offset_of!(ffi::KittyGraphicsPlacementRenderInfo, source_height)
-                + std::mem::size_of::<u32>();
+                + size_of::<u32>();
         if raw.size < minimum_size {
             return Err(Error::InvalidValue);
         }
@@ -1168,6 +1168,11 @@ mod placement_tests {
 
 #[cfg(all(test, not(miri)))]
 mod animation_tests {
+    #![allow(
+        clippy::unwrap_used,
+        reason = "test helpers unwrap too, outside clippy's exemption for test functions"
+    )]
+
     use crate::Terminal;
 
     const RED: [u8; 4] = [255, 0, 0, 255];
@@ -1257,6 +1262,11 @@ mod animation_tests {
 
 #[cfg(all(test, not(miri), feature = "kitty-graphics", feature = "png"))]
 mod png_decoder_tests {
+    #![allow(
+        clippy::unwrap_used,
+        reason = "test helpers unwrap too, outside clippy's exemption for test functions"
+    )]
+
     use super::*;
     use crate::alloc::testing::Capped;
     use crate::sys::*;

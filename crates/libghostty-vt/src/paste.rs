@@ -403,6 +403,11 @@ impl Write for PasteWriter {
 
 #[cfg(all(test, not(miri)))]
 mod tests {
+    #![allow(
+        clippy::unwrap_used,
+        reason = "test helpers unwrap too, outside clippy's exemption for test functions"
+    )]
+
     use super::*;
     use crate::{
         Error,

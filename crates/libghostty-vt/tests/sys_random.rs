@@ -3,6 +3,10 @@
 //! lives in its own test binary with a single test.
 // These call into libghostty, which Miri cannot execute.
 #![cfg(not(miri))]
+#![allow(
+    clippy::unwrap_used,
+    reason = "test helpers unwrap too, outside clippy's exemption for test functions"
+)]
 
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
@@ -34,7 +38,7 @@ impl sys::SecureRandomSource for Counting {
         if buf.iter().any(|&b| b != 0) {
             ALWAYS_ZEROED.store(false, Ordering::Relaxed);
         }
-        buf.fill(call as u8);
+        buf.fill(call.to_le_bytes()[0]);
         true
     }
 }
@@ -90,7 +94,7 @@ fn registered_source_replaces_the_platform_default() {
     sys::SECURE_RANDOM_SOURCE.install(&NoEntropy).unwrap();
     let (result, output) = paste_event();
     assert!(matches!(result, Err(Error::IoError)));
-    assert!(output.is_empty());
+    assert_eq!(output, b"");
     assert!(CALLS.load(Ordering::Relaxed) > 0);
 
     // A working source is used for the password, and always gets a zeroed

@@ -74,7 +74,7 @@ impl Terminal<'_> {
 
         let mut out = std::ptr::null_mut();
         let mut out_len = 0usize;
-        let alloc = alloc.map_or(std::ptr::null(), super::alloc::Allocator::to_raw);
+        let alloc = alloc.map_or(std::ptr::null(), Allocator::to_raw);
 
         let result = unsafe {
             ffi::ghostty_snapshot_encode_alloc(
@@ -170,7 +170,7 @@ impl Terminal<'_> {
 
         let mut out = std::ptr::null_mut();
         let mut out_len = 0usize;
-        let alloc = alloc.map_or(std::ptr::null(), super::alloc::Allocator::to_raw);
+        let alloc = alloc.map_or(std::ptr::null(), Allocator::to_raw);
 
         let result = unsafe {
             ffi::ghostty_terminal_continuation_alloc(
@@ -448,7 +448,7 @@ fn decoder_get_optional<S, G>(
     seed: G::Seed,
 ) -> Result<Option<G::Value<'_>>>
 where
-    S: value::Source + ?Sized,
+    S: Source + ?Sized,
     G: value::Getter<S>,
 {
     crate::sys::GATE.freeze();
@@ -495,7 +495,7 @@ where
 }
 
 impl value::sealed::Sealed for Decoder<'_, '_> {}
-impl value::Source for Decoder<'_, '_> {
+impl Source for Decoder<'_, '_> {
     fn get_optional<G>(&self, seed: G::Seed) -> Result<Option<G::Value<'_>>>
     where
         G: value::Getter<Self>,
@@ -874,7 +874,7 @@ impl<'alloc, 'r> IncrementalDecoder<'alloc, 'r> {
 }
 
 impl value::sealed::Sealed for IncrementalDecoder<'_, '_> {}
-impl value::Source for IncrementalDecoder<'_, '_> {
+impl Source for IncrementalDecoder<'_, '_> {
     fn get_optional<G>(&self, seed: G::Seed) -> Result<Option<G::Value<'_>>>
     where
         G: value::Getter<Self>,
@@ -941,7 +941,7 @@ impl<'alloc, 'r, 'd> Progress<'alloc, 'r, 'd> {
 }
 
 impl value::sealed::Sealed for Progress<'_, '_, '_> {}
-impl value::Source for Progress<'_, '_, '_> {
+impl Source for Progress<'_, '_, '_> {
     fn get_optional<G>(&self, seed: G::Seed) -> Result<Option<G::Value<'_>>>
     where
         G: value::Getter<Self>,
@@ -1026,6 +1026,11 @@ pub enum ProgressKind {
 
 #[cfg(all(test, not(miri)))]
 mod tests {
+    #![allow(
+        clippy::unwrap_used,
+        reason = "test helpers unwrap too, outside clippy's exemption for test functions"
+    )]
+
     use super::*;
 
     /// A snapshot of a terminal stopped in the middle of `ESC [31`.
