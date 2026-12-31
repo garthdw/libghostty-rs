@@ -38,6 +38,7 @@ impl Gate {
     /// once any libghostty-vt function is called. This is arguably too strict,
     /// but Rust is built upon conservatively rejecting programs that *might* be
     /// safe depending on the circumstances anyway...
+    #[inline]
     pub(crate) fn freeze(&self) {
         if self.0.load(Ordering::Acquire) == Self::FROZEN {
             return; // hot path: one load
