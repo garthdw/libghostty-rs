@@ -1990,6 +1990,7 @@ impl CellIteration<'_, '_> {
     ///
     /// Positions the iteration at the given x (column) index so that
     /// subsequent reads return data for that cell.
+    #[inline]
     pub fn select(&mut self, x: u16) -> Result<()> {
         crate::sys::GATE.freeze();
         let result = unsafe { ffi::ghostty_render_state_row_cells_select(self.iter.0.as_raw(), x) };
@@ -2015,6 +2016,7 @@ impl CellIteration<'_, '_> {
     /// `Err(Error::OutOfSpace { required })` where `required` is the
     /// required number of codepoints, and `buf` contains the first codepoints. The
     /// caller can then retry with a sufficiently sized buffer.
+    #[inline]
     pub fn graphemes_buf(&self, buf: &mut [char]) -> Result<()> {
         let mut buffer = ffi::CodepointBuffer {
             ptr: buf.as_mut_ptr().cast(),
