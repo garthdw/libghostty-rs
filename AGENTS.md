@@ -5,6 +5,7 @@
 - Requires Zig 0.17.x on PATH and a Nix dev shell
 - Enter dev shell: `nix develop`
 - Everything Fork CI runs: `just check` (needs Zig, Node and a nightly toolchain with Miri, not Nix). `just` lists its parts, such as `just test NAME`
+- Test with `just test`, not plain `cargo test`: a Cargo config outside the repository can replace the pinned Ghostty with another build, and only the recipes avoid that
 - Check: `cargo check`
 - Test: `cargo test -p libghostty-vt-sys`
 - Build examples: `cargo build --manifest-path example/Cargo.toml --workspace`
