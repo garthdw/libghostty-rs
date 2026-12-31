@@ -7,7 +7,7 @@
   };
 
   inputs = {
-    nixpkgs.url = "github:nixos/nixpkgs/release-26.05";
+    nixpkgs.url = "github:nixos/nixpkgs/release-26.11";
     flake-utils.url = "github:numtide/flake-utils";
     crane.url = "github:ipetkov/crane";
     rust-overlay = {
@@ -40,7 +40,7 @@
           overlays = [(import rust-overlay)];
         };
 
-        rustVersion = "1.100.0";
+        rustVersion = "1.101.0";
         # crane's devShell puts this toolchain's cargo/rustc ahead of the
         # devToolchain in packages, so it must carry the cross targets too or
         # its sysroot (without their std) shadows the devToolchain's.
@@ -84,7 +84,7 @@
         # Ghostty patches Zig 0.17 so cross-compiling C sources for iOS does
         # not instantiate process spawning code iOS lacks. Take the patch from
         # the pinned ghostty input so it tracks the version we build against.
-        zigPkg = zig.packages.${system}."0.17.0".overrideAttrs (previousAttrs: {
+        zigPkg = zig.packages.${system}."0.17.1".overrideAttrs (previousAttrs: {
           patches =
             (previousAttrs.patches or [])
             ++ ["${ghostty}/nix/patches/zig-0.17-ios-process-replace.patch"];
