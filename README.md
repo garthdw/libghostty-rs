@@ -92,10 +92,11 @@ can also set `GHOSTTY_ZIG_SYSTEM_DIR` to a pre-fetched Zig package directory.
 This is passed to `zig build --system` so Zig does not download dependencies.
 The HTTP, checksum, and archive dependencies are enabled only by `vendored`.
 
-Vendored builds derive Zig's optimize mode from Cargo's profile: dev builds use
-`Debug`, size-optimized builds use `ReleaseSmall`, and other release builds use
-`ReleaseFast`. Set `LIBGHOSTTY_VT_SYS_OPTIMIZE` to `Debug`, `ReleaseSafe`,
-`ReleaseFast`, or `ReleaseSmall` to override that choice explicitly.
+Vendored builds derive Zig's optimize mode from Cargo's `opt-level`: `0`, the
+default for dev builds, uses `Debug`, `"s"` and `"z"` use `ReleaseSmall`, and
+other levels use `ReleaseFast`, with or without debug info. Set
+`LIBGHOSTTY_VT_SYS_OPTIMIZE` to `Debug`, `ReleaseSafe`, `ReleaseFast`, or
+`ReleaseSmall` to override that choice explicitly.
 
 Vendored builds target Zig's portable `baseline` CPU so published binaries can
 run on older processors. For a binary that will run on the build machine, set

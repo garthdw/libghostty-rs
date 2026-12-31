@@ -395,9 +395,9 @@ mod vendored {
     /// values are the four Zig `OptimizeMode` names (`Debug`, `ReleaseSafe`, `ReleaseFast`,
     /// `ReleaseSmall`).
     ///
-    /// Defaults to `ReleaseFast` for optimized builds. If `DEBUG` is `true` (as cargo sets for the
-    /// `dev` profile), `Debug` mode is used. Otherwise, if `OPT_LEVEL` is `s` or `z`, `ReleaseSmall`
-    /// is used.
+    /// Otherwise follows `OPT_LEVEL`: `Debug` for `0` (the `dev` profile's default), `ReleaseSmall`
+    /// for `s` or `z`, and `ReleaseFast` for the rest. Cargo's `DEBUG` doesn't matter here, since it
+    /// only says whether the profile has debug info, which optimized builds can have too.
     fn zig_optimize_mode() -> &'static str {
         if let Ok(override_mode) = env::var("LIBGHOSTTY_VT_SYS_OPTIMIZE") {
             return match override_mode.as_str() {
@@ -411,11 +411,8 @@ mod vendored {
             };
         }
 
-        if env::var("DEBUG").as_deref() == Ok("true") {
-            return "Debug";
-        }
-
         match env::var("OPT_LEVEL").as_deref() {
+            Ok("0") => "Debug",
             Ok("s" | "z") => "ReleaseSmall",
             _ => "ReleaseFast",
         }
