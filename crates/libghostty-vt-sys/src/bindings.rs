@@ -111,6 +111,8 @@ pub const KITTY_KEY_REPORT_ALL: u8 = 8;
 pub const KITTY_KEY_REPORT_ASSOCIATED: u8 = 16;
 pub const KITTY_KEY_ALL: u8 = 31;
 pub mod Result {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " Result codes for libghostty-vt operations.\n\n Functions that can fail return one of these codes. GHOSTTY_SUCCESS is\n zero and every error is negative, so `result < 0` tests for any error.\n\n Functions that read or write values by key, such as\n ghostty_terminal_get(), return GHOSTTY_UNSUPPORTED for a key that this\n version of the library does not know. See @ref values for how to use\n that to support older versions of the library. Functions of an\n optional feature that this build leaves out return it too. See\n"]
     pub type Type = ::core::ffi::c_int;
     #[doc = " Operation completed successfully"]
@@ -135,111 +137,113 @@ pub mod Result {
     pub const RESULT_MAX_VALUE: Type = 2147483647;
 }
 #[repr(C)]
-#[derive(Debug, Copy, Clone)]
+#[derive(Debug)]
 pub struct TerminalImpl {
     _unused: [u8; 0],
 }
 #[doc = " Opaque handle to a terminal instance.\n"]
 pub type Terminal = *mut TerminalImpl;
 #[repr(C)]
-#[derive(Debug, Copy, Clone)]
+#[derive(Debug)]
 pub struct SnapshotDecoderImpl {
     _unused: [u8; 0],
 }
 #[doc = " Opaque handle to an incremental terminal snapshot decoder.\n"]
 pub type SnapshotDecoder = *mut SnapshotDecoderImpl;
 #[repr(C)]
-#[derive(Debug, Copy, Clone)]
+#[derive(Debug)]
 pub struct TrackedGridRefImpl {
     _unused: [u8; 0],
 }
 #[doc = " Opaque handle to a tracked grid reference.\n\n A tracked grid reference is owned by you and must be freed with\n ghostty_tracked_grid_ref_free(). If the terminal that created it is freed\n first, the handle remains valid only for tracked-grid-ref APIs: it reports no\n value and can still be freed.\n"]
 pub type TrackedGridRef = *mut TrackedGridRefImpl;
 #[repr(C)]
-#[derive(Debug, Copy, Clone)]
+#[derive(Debug)]
 pub struct KittyGraphicsImpl {
     _unused: [u8; 0],
 }
 #[doc = " Opaque handle to a Kitty graphics image storage.\n\n Obtained via ghostty_terminal_get() with\n GHOSTTY_TERMINAL_DATA_KITTY_GRAPHICS. The pointer is borrowed from\n the terminal and remains valid until the next mutating terminal call\n (e.g. ghostty_terminal_vt_write() or ghostty_terminal_reset()).\n"]
 pub type KittyGraphics = *mut KittyGraphicsImpl;
 #[repr(C)]
-#[derive(Debug, Copy, Clone)]
+#[derive(Debug)]
 pub struct KittyGraphicsImageImpl {
     _unused: [u8; 0],
 }
 #[doc = " Opaque handle to a Kitty graphics image.\n\n Obtained via ghostty_kitty_graphics_image() with an image ID. The\n pointer is borrowed from the storage and remains valid until the next\n mutating terminal call.\n"]
 pub type KittyGraphicsImage = *const KittyGraphicsImageImpl;
 #[repr(C)]
-#[derive(Debug, Copy, Clone)]
+#[derive(Debug)]
 pub struct KittyGraphicsPlacementIteratorImpl {
     _unused: [u8; 0],
 }
 #[doc = " Opaque handle to a Kitty graphics placement iterator.\n"]
 pub type KittyGraphicsPlacementIterator = *mut KittyGraphicsPlacementIteratorImpl;
 #[repr(C)]
-#[derive(Debug, Copy, Clone)]
+#[derive(Debug)]
 pub struct RenderStateImpl {
     _unused: [u8; 0],
 }
 #[doc = " Opaque handle to a render state instance.\n"]
 pub type RenderState = *mut RenderStateImpl;
 #[repr(C)]
-#[derive(Debug, Copy, Clone)]
+#[derive(Debug)]
 pub struct RenderStateRowIteratorImpl {
     _unused: [u8; 0],
 }
 #[doc = " Opaque handle to a render-state row iterator.\n"]
 pub type RenderStateRowIterator = *mut RenderStateRowIteratorImpl;
 #[repr(C)]
-#[derive(Debug, Copy, Clone)]
+#[derive(Debug)]
 pub struct RenderStateRowCellsImpl {
     _unused: [u8; 0],
 }
 #[doc = " Opaque handle to render-state row cells.\n"]
 pub type RenderStateRowCells = *mut RenderStateRowCellsImpl;
 #[repr(C)]
-#[derive(Debug, Copy, Clone)]
+#[derive(Debug)]
 pub struct RenderStateImageIteratorImpl {
     _unused: [u8; 0],
 }
 #[doc = " Opaque handle to an iterator over the image placements of a render\n state.\n"]
 pub type RenderStateImageIterator = *mut RenderStateImageIteratorImpl;
 #[repr(C)]
-#[derive(Debug, Copy, Clone)]
+#[derive(Debug)]
 pub struct SearchImpl {
     _unused: [u8; 0],
 }
 #[doc = " Opaque handle to a terminal search.\n\n A search is bound to the terminal it was created with. It borrows the\n terminal, so it never frees it, and the search must be freed with\n ghostty_search_free(). If the terminal is freed first, the search\n detects this: calls that need the terminal fail cleanly and the\n search can still be freed.\n"]
 pub type Search = *mut SearchImpl;
 #[repr(C)]
-#[derive(Debug, Copy, Clone)]
+#[derive(Debug)]
 pub struct SgrParserImpl {
     _unused: [u8; 0],
 }
 #[doc = " Opaque handle to an SGR parser instance.\n\n This handle represents an SGR (Select Graphic Rendition) parser that can\n be used to parse SGR sequences and extract individual text attributes.\n"]
 pub type SgrParser = *mut SgrParserImpl;
 #[repr(C)]
-#[derive(Debug, Copy, Clone)]
+#[derive(Debug)]
 pub struct FormatterImpl {
     _unused: [u8; 0],
 }
 #[doc = " Opaque handle to a formatter instance.\n"]
 pub type Formatter = *mut FormatterImpl;
 #[repr(C)]
-#[derive(Debug, Copy, Clone)]
+#[derive(Debug)]
 pub struct OscParserImpl {
     _unused: [u8; 0],
 }
 #[doc = " Opaque handle to an OSC parser instance.\n\n This handle represents an OSC (Operating System Command) parser that can\n be used to parse the contents of OSC sequences.\n"]
 pub type OscParser = *mut OscParserImpl;
 #[repr(C)]
-#[derive(Debug, Copy, Clone)]
+#[derive(Debug)]
 pub struct OscCommandImpl {
     _unused: [u8; 0],
 }
 #[doc = " Opaque handle to a single OSC command.\n\n This handle represents a parsed OSC (Operating System Command) command.\n The command can be queried for its type and associated data.\n"]
 pub type OscCommand = *mut OscCommandImpl;
 pub mod FormatterFormat {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " Terminal content output format.\n"]
     pub type Type = ::core::ffi::c_int;
     #[doc = " Plain text (no escape sequences)."]
@@ -252,6 +256,8 @@ pub mod FormatterFormat {
     pub const MAX_VALUE: Type = 2147483647;
 }
 pub mod CursorStyle {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " The shape of the cursor.\n\n Programs change the cursor's shape with the DECSCUSR escape sequence\n (CSI Ps SP q). Set the shape that DECSCUSR 0 restores with\n GHOSTTY_TERMINAL_OPT_DEFAULT_CURSOR_STYLE. Read the shape to draw with\n GHOSTTY_RENDER_STATE_DATA_CURSOR_VISUAL_STYLE.\n"]
     pub type Type = ::core::ffi::c_int;
     #[doc = " Bar cursor (DECSCUSR 5, 6)."]
@@ -266,6 +272,8 @@ pub mod CursorStyle {
     pub const MAX_VALUE: Type = 2147483647;
 }
 pub mod ImageLayer {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " Where an image is drawn relative to the terminal's text.\n\n Draw each frame from the bottom up, in this order:\n\n 1. Images in GHOSTTY_IMAGE_LAYER_BELOW_BACKGROUND.\n 2. Cell background colors.\n 3. Images in GHOSTTY_IMAGE_LAYER_BELOW_TEXT.\n 4. Text.\n 5. Images in GHOSTTY_IMAGE_LAYER_ABOVE_TEXT.\n\n Within a layer, draw images in order of their z-index, lowest first.\n\n A Kitty graphics placement's layer comes from its z-index. Each value\n below lists its z-index range. For example, a placement with z-index -1\n is in GHOSTTY_IMAGE_LAYER_BELOW_TEXT.\n\n The render state reports each image's layer with\n GHOSTTY_RENDER_STATE_IMAGE_DATA_LAYER. To visit only some layers with\n the Kitty graphics placement iterator, build a mask from the\n GHOSTTY_IMAGE_LAYER_MASK_* macros and set it with\n GHOSTTY_KITTY_GRAPHICS_PLACEMENT_ITERATOR_OPT_LAYER.\n"]
     pub type Type = ::core::ffi::c_int;
     #[doc = " Below the cell background colors. Kitty z-index below INT32_MIN / 2\n  (-1,073,741,824)."]
@@ -462,6 +470,8 @@ unsafe extern "C" {
     pub fn ghostty_free(allocator: *const Allocator, ptr: *mut u8, len: usize);
 }
 pub mod OptimizeMode {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " Build optimization mode."]
     pub type Type = ::core::ffi::c_int;
     pub const DEBUG: Type = 0;
@@ -471,6 +481,8 @@ pub mod OptimizeMode {
     pub const MODE_MAX_VALUE: Type = 2147483647;
 }
 pub mod BuildInfo {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " Build info data types that can be queried.\n\n Each variant documents the expected output pointer type."]
     pub type Type = ::core::ffi::c_int;
     #[doc = " Invalid data type. Never results in any data extraction."]
@@ -627,6 +639,8 @@ unsafe extern "C" {
     pub fn ghostty_color_x11_name_count() -> usize;
 }
 pub mod ColorScheme {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " Color scheme reported in response to a CSI ? 996 n query.\n"]
     pub type Type = ::core::ffi::c_int;
     pub const LIGHT: Type = 0;
@@ -698,6 +712,8 @@ unsafe extern "C" {
     ) -> Result::Type;
 }
 pub mod FocusEvent {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " Focus event types for focus reporting mode (mode 1004)."]
     pub type Type = ::core::ffi::c_int;
     #[doc = " Terminal window gained focus"]
@@ -804,6 +820,8 @@ impl Default for CellsView {
     }
 }
 pub mod CellContentTag {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " Cell content tag.\n\n Describes what kind of content a cell holds.\n"]
     pub type Type = ::core::ffi::c_int;
     #[doc = " A single codepoint (may be zero for empty)."]
@@ -818,6 +836,8 @@ pub mod CellContentTag {
     pub const TAG_MAX_VALUE: Type = 2147483647;
 }
 pub mod CellWide {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " Cell wide property.\n\n Describes the width behavior of a cell.\n"]
     pub type Type = ::core::ffi::c_int;
     #[doc = " Not a wide character, cell width 1."]
@@ -832,6 +852,8 @@ pub mod CellWide {
     pub const MAX_VALUE: Type = 2147483647;
 }
 pub mod CellSemanticContent {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " Semantic content type of a cell.\n\n Set by semantic prompt sequences (OSC 133) to distinguish between\n command output, user input, and shell prompt text.\n"]
     pub type Type = ::core::ffi::c_int;
     #[doc = " Regular output content, such as command output."]
@@ -844,6 +866,8 @@ pub mod CellSemanticContent {
     pub const MAX_VALUE: Type = 2147483647;
 }
 pub mod CellData {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " Cell data types.\n\n These values specify what type of data to extract from a cell\n using `ghostty_cell_get`.\n"]
     pub type Type = ::core::ffi::c_int;
     #[doc = " Invalid data type. Never results in any data extraction."]
@@ -874,6 +898,8 @@ pub mod CellData {
     pub const MAX_VALUE: Type = 2147483647;
 }
 pub mod RowSemanticPrompt {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " Row semantic prompt state.\n\n Indicates whether any cells in a row are part of a shell prompt,\n as reported by OSC 133 sequences.\n"]
     pub type Type = ::core::ffi::c_int;
     #[doc = " No prompt cells in this row."]
@@ -886,6 +912,8 @@ pub mod RowSemanticPrompt {
     pub const MAX_VALUE: Type = 2147483647;
 }
 pub mod RowData {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " Row data types.\n\n These values specify what type of data to extract from a row\n using `ghostty_row_get`.\n"]
     pub type Type = ::core::ffi::c_int;
     #[doc = " Invalid data type. Never results in any data extraction."]
@@ -948,6 +976,8 @@ unsafe extern "C" {
 #[doc = " Style identifier type.\n\n Used to look up the full style from a grid reference.\n Obtain this from a cell via GHOSTTY_CELL_DATA_STYLE_ID.\n"]
 pub type StyleId = u16;
 pub mod StyleColorTag {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " Style color tags.\n\n Identifies which kind of color a GhosttyStyleColor holds. The tag is\n stored in the one-byte `tag` field of GhosttyStyleColor, so compare\n that field against these values.\n"]
     pub type Type = ::core::ffi::c_int;
     pub const NONE: Type = 0;
@@ -1083,6 +1113,8 @@ pub struct PointCoordinate {
     pub y: u32,
 }
 pub mod PointTag {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " Point reference tag.\n\n Determines which coordinate system a point uses.\n"]
     pub type Type = ::core::ffi::c_int;
     #[doc = " Active area where the cursor can move."]
@@ -1131,14 +1163,14 @@ impl Default for Point {
     }
 }
 #[repr(C)]
-#[derive(Debug, Copy, Clone)]
+#[derive(Debug)]
 pub struct SelectionGestureImpl {
     _unused: [u8; 0],
 }
 #[doc = " Opaque handle to state for interpreting terminal selection gestures.\n\n The gesture owns only the state required to interpret pointer events. Calls\n that use a gesture are not concurrency-safe and must be serialized with\n terminal mutations.\n"]
 pub type SelectionGesture = *mut SelectionGestureImpl;
 #[repr(C)]
-#[derive(Debug, Copy, Clone)]
+#[derive(Debug)]
 pub struct SelectionGestureEventImpl {
     _unused: [u8; 0],
 }
@@ -1255,6 +1287,8 @@ impl Default for TerminalSelectLineOptions {
     }
 }
 pub mod SelectionOrder {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " Ordering of a selection's endpoints in terminal coordinates.\n\n Mirrored orders are only produced by rectangular selections whose start\n and end endpoints are on opposite diagonal corners that are not simple\n top-left-to-bottom-right or bottom-right-to-top-left orderings.\n"]
     pub type Type = ::core::ffi::c_int;
     #[doc = " Start is before end in top-left to bottom-right order."]
@@ -1269,6 +1303,8 @@ pub mod SelectionOrder {
     pub const MAX_VALUE: Type = 2147483647;
 }
 pub mod SelectionAdjust {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " Operation used to adjust a selection endpoint.\n\n Adjustment mutates the selection's logical end endpoint, not whichever\n endpoint is visually bottom/right. This preserves keyboard and drag\n behavior for both forward and reversed selections.\n"]
     pub type Type = ::core::ffi::c_int;
     #[doc = " Move left to the previous non-empty cell, wrapping upward."]
@@ -1295,6 +1331,8 @@ pub mod SelectionAdjust {
     pub const MAX_VALUE: Type = 2147483647;
 }
 pub mod SelectionGestureBehavior {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " Selection behavior chosen for a gesture's click sequence.\n"]
     pub type Type = ::core::ffi::c_int;
     #[doc = " Cell-granular drag selection."]
@@ -1342,6 +1380,8 @@ pub struct SelectionGestureGeometry {
     pub screen_height: u32,
 }
 pub mod SelectionGestureAutoscroll {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " Current autoscroll direction for an active selection drag gesture.\n"]
     pub type Type = ::core::ffi::c_int;
     #[doc = " No selection autoscroll is requested."]
@@ -1354,6 +1394,8 @@ pub mod SelectionGestureAutoscroll {
     pub const MAX_VALUE: Type = 2147483647;
 }
 pub mod SelectionGestureData {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " Data fields readable from a selection gesture with\n ghostty_selection_gesture_get().\n"]
     pub type Type = ::core::ffi::c_int;
     #[doc = " Not a real data type. ghostty_selection_gesture_get() returns\n GHOSTTY_INVALID_VALUE for it. Its value is 0, so a zeroed or\n uninitialized variable is never mistaken for a real data type."]
@@ -1372,6 +1414,8 @@ pub mod SelectionGestureData {
     pub const MAX_VALUE: Type = 2147483647;
 }
 pub mod SelectionGestureEventType {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " Selection gesture event type.\n\n The event type is fixed when the event is created. Each event type documents\n which options are valid and which options are required by gesture operations.\n"]
     pub type Type = ::core::ffi::c_int;
     #[doc = " Press event for ghostty_selection_gesture_event()."]
@@ -1388,6 +1432,8 @@ pub mod SelectionGestureEventType {
     pub const MAX_VALUE: Type = 2147483647;
 }
 pub mod SelectionGestureEventOption {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " Options stored on a reusable selection gesture event.\n\n Passing NULL as the value to ghostty_selection_gesture_event_set() clears the\n corresponding option.\n"]
     pub type Type = ::core::ffi::c_int;
     #[doc = " Not a real option. ghostty_selection_gesture_event_set() returns\n GHOSTTY_INVALID_VALUE for it. Its value is 0, so a zeroed or\n uninitialized variable is never mistaken for a real option."]
@@ -1564,6 +1610,8 @@ unsafe extern "C" {
 #[doc = " A packed 16-bit terminal mode.\n\n Encodes a mode value (bits 0–14) and an ANSI flag (bit 15) into a\n single 16-bit integer. Use the inline helper functions to construct\n and inspect modes rather than manipulating bits directly."]
 pub type Mode = u16;
 pub mod ModeReportState {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " DECRPM report state values.\n\n These correspond to the Ps2 parameter in a DECRPM response\n sequence (CSI ? Ps1 ; Ps2 $ y)."]
     pub type Type = ::core::ffi::c_int;
     #[doc = " Mode is not recognized"]
@@ -1590,6 +1638,8 @@ unsafe extern "C" {
     ) -> Result::Type;
 }
 pub mod OscCommandType {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " OSC command types.\n"]
     pub type Type = ::core::ffi::c_int;
     pub const INVALID: Type = 0;
@@ -1627,6 +1677,8 @@ pub mod OscCommandType {
     pub const TYPE_MAX_VALUE: Type = 2147483647;
 }
 pub mod OscTerminator {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " How an OSC sequence was ended.\n\n Programs can end an OSC sequence in two ways. When you reply to a\n sequence, end the reply the same way the program ended its request.\n Some programs only recognize replies that match.\n"]
     pub type Type = ::core::ffi::c_int;
     #[doc = " The string terminator (ST): ESC followed by a backslash (0x1B 0x5C)."]
@@ -1637,6 +1689,8 @@ pub mod OscTerminator {
     pub const MAX_VALUE: Type = 2147483647;
 }
 pub mod OscOption {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " OSC parser options, set with ghostty_osc_set().\n"]
     pub type Type = ::core::ffi::c_int;
     #[doc = " Not a real option. ghostty_osc_set() returns GHOSTTY_INVALID_VALUE for\n it. Its value is 0, so a zeroed or uninitialized variable is never\n mistaken for a real option."]
@@ -1647,6 +1701,8 @@ pub mod OscOption {
     pub const MAX_VALUE: Type = 2147483647;
 }
 pub mod OscCommandData {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " OSC command data types.\n\n These values specify what type of data to extract from an OSC command\n using `ghostty_osc_command_data`.\n"]
     pub type Type = ::core::ffi::c_int;
     #[doc = " Invalid data type. Never results in any data extraction."]
@@ -1703,6 +1759,8 @@ unsafe extern "C" {
     ) -> Result::Type;
 }
 pub mod SizeReportStyle {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " Size report style.\n\n Determines the output format for the terminal size report."]
     pub type Type = ::core::ffi::c_int;
     #[doc = " In-band size report (mode 2048): ESC [ 48 ; rows ; cols ; height ; width t"]
@@ -1742,6 +1800,8 @@ unsafe extern "C" {
     ) -> Result::Type;
 }
 pub mod KittyGraphicsData {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " Queryable data kinds for ghostty_kitty_graphics_get().\n"]
     pub type Type = ::core::ffi::c_int;
     #[doc = " Invalid / sentinel value."]
@@ -1754,6 +1814,8 @@ pub mod KittyGraphicsData {
     pub const MAX_VALUE: Type = 2147483647;
 }
 pub mod KittyGraphicsPlacementData {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " Queryable data kinds for ghostty_kitty_graphics_placement_get().\n"]
     pub type Type = ::core::ffi::c_int;
     #[doc = " Invalid / sentinel value."]
@@ -1786,6 +1848,8 @@ pub mod KittyGraphicsPlacementData {
     pub const MAX_VALUE: Type = 2147483647;
 }
 pub mod KittyGraphicsPlacementIteratorOption {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " Settable options for ghostty_kitty_graphics_placement_iterator_set().\n"]
     pub type Type = ::core::ffi::c_int;
     #[doc = " Not a real option. ghostty_kitty_graphics_placement_iterator_set()\n returns GHOSTTY_INVALID_VALUE for it. Its value is 0, so a zeroed or\n uninitialized variable is never mistaken for a real option."]
@@ -1796,6 +1860,8 @@ pub mod KittyGraphicsPlacementIteratorOption {
     pub const MAX_VALUE: Type = 2147483647;
 }
 pub mod KittyImageFormat {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " Pixel format of a Kitty graphics image.\n\n Note that stored images are always fully decoded:\n GHOSTTY_KITTY_IMAGE_FORMAT_PNG is never returned by\n ghostty_kitty_graphics_image_get() because PNG payloads are decoded\n to GHOSTTY_KITTY_IMAGE_FORMAT_RGBA before storage. The PNG value\n exists only for protocol-level completeness.\n"]
     pub type Type = ::core::ffi::c_int;
     pub const RGB: Type = 0;
@@ -1806,6 +1872,8 @@ pub mod KittyImageFormat {
     pub const MAX_VALUE: Type = 2147483647;
 }
 pub mod KittyImageCompression {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " Compression of a Kitty graphics image.\n\n Note that stored images are always decompressed:\n GHOSTTY_KITTY_IMAGE_COMPRESSION_ZLIB_DEFLATE payloads are inflated\n before storage, so ghostty_kitty_graphics_image_get() always reports\n GHOSTTY_KITTY_IMAGE_COMPRESSION_NONE. Consumers never need to\n inflate image data themselves.\n"]
     pub type Type = ::core::ffi::c_int;
     pub const NONE: Type = 0;
@@ -1813,6 +1881,8 @@ pub mod KittyImageCompression {
     pub const MAX_VALUE: Type = 2147483647;
 }
 pub mod KittyGraphicsImageData {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " Queryable data kinds for ghostty_kitty_graphics_image_get().\n"]
     pub type Type = ::core::ffi::c_int;
     #[doc = " Invalid / sentinel value."]
@@ -2009,6 +2079,8 @@ unsafe extern "C" {
     ) -> Result::Type;
 }
 pub mod TerminalCompressionMode {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " Amount of compression work to perform before returning.\n"]
     pub type Type = ::core::ffi::c_int;
     #[doc = " Perform one bounded compression step suitable for idle scheduling."]
@@ -2019,6 +2091,8 @@ pub mod TerminalCompressionMode {
     pub const MAX_VALUE: Type = 2147483647;
 }
 pub mod TerminalCompressionResult {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " Scheduling result from terminal compression.\n"]
     pub type Type = ::core::ffi::c_int;
     #[doc = " Retained-mapping reclamation is unavailable on this target."]
@@ -2031,6 +2105,8 @@ pub mod TerminalCompressionResult {
     pub const MAX_VALUE: Type = 2147483647;
 }
 pub mod TerminalScrollViewportTag {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " Scroll viewport behavior tag.\n"]
     pub type Type = ::core::ffi::c_int;
     #[doc = " Scroll to the top of the scrollback."]
@@ -2085,6 +2161,8 @@ impl Default for TerminalScrollViewport {
     }
 }
 pub mod TerminalScreen {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " Terminal screen identifier.\n\n Identifies which screen buffer is active in the terminal.\n"]
     pub type Type = ::core::ffi::c_int;
     #[doc = " The primary (normal) screen."]
@@ -2095,6 +2173,8 @@ pub mod TerminalScreen {
     pub const MAX_VALUE: Type = 2147483647;
 }
 pub mod TerminalBoundary {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " A point in the VT stream where ghostty_terminal_vt_write_until() can stop.\n\n The values are bit flags. Combine them with `|` to stop at any of several\n boundaries.\n\n Most boundaries mark the first or last byte of a control string: an APC,\n DCS or OSC sequence, made of an introducer, some content, and a\n terminator. GROUND is different. It marks the state between sequences\n rather than a byte inside one.\n\n Terminal protocols spell control bytes two ways, and both are recognized.\n A 7-bit introducer is ESC followed by one byte, such as `ESC ]` for OSC.\n The 8-bit form is a single byte in the range 0x80 to 0x9F, such as 0x9D\n for OSC. The string terminator ST is `ESC \\` or the single byte 0x9C.\n"]
     pub type Type = ::core::ffi::c_int;
     #[doc = " The stream is not inside any escape sequence or partial UTF-8\n character. This is a safe point to insert your own sequences.\n\n Ground is a state, not an event. If the stream is already at ground,\n the call stops immediately and consumes nothing."]
@@ -2115,6 +2195,8 @@ pub mod TerminalBoundary {
     pub const MAX_VALUE: Type = 2147483647;
 }
 pub mod TerminalStringKind {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " The kind of control string that started or ended.\n"]
     pub type Type = ::core::ffi::c_int;
     #[doc = " An APC, SOS or PM string. GhosttyTerminalWriteStop.byte at the start\n of the string tells you which one it is:\n\n | Byte               | String |\n |--------------------|--------|\n | `_` (0x5F) or 0x9F | APC    |\n | `X` (0x58) or 0x98 | SOS    |\n | `^` (0x5E) or 0x9E | PM     |"]
@@ -2127,6 +2209,8 @@ pub mod TerminalStringKind {
     pub const MAX_VALUE: Type = 2147483647;
 }
 pub mod TerminalStringIntroducer {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " How a control string started.\n"]
     pub type Type = ::core::ffi::c_int;
     #[doc = " ESC followed by `_`, `X`, `^`, `P` or `]`. The stop's `consumed`\n count includes only the final byte, because the ESC may have arrived\n in an earlier call."]
@@ -2137,6 +2221,8 @@ pub mod TerminalStringIntroducer {
     pub const MAX_VALUE: Type = 2147483647;
 }
 pub mod TerminalStringEnd {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " How a control string ended.\n"]
     pub type Type = ::core::ffi::c_int;
     #[doc = " ESC, the first byte of the string terminator `ESC \\`.\n\n The ESC is consumed but the `\\` after it is not. Pass the `\\` as the\n first byte of your next write, where it completes the terminator. If\n you forward the stream elsewhere, forward the ESC along with the\n string."]
@@ -2229,6 +2315,8 @@ pub type TerminalBellFn = ::core::option::Option<
     unsafe extern "C" fn(terminal: Terminal, userdata: *mut ::core::ffi::c_void),
 >;
 pub mod TerminalUnknownSequenceTag {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " The kind of unsupported sequence passed to a\n GhosttyTerminalUnknownSequenceFn callback.\n\n New kinds may be added in later versions. Callbacks should ignore any\n tag they don't handle.\n"]
     pub type Type = ::core::ffi::c_int;
     #[doc = " Application Program Command (APC)."]
@@ -2321,6 +2409,8 @@ pub type TerminalUnknownSequenceFn = ::core::option::Option<
     ),
 >;
 pub mod ClipboardLocation {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " Clipboard destination for a clipboard write.\n\n Protocol-specific destination identifiers are normalized to these values\n before the clipboard write callback is invoked.\n"]
     pub type Type = ::core::ffi::c_int;
     #[doc = " The standard system clipboard."]
@@ -2351,6 +2441,8 @@ impl Default for ClipboardContent {
     }
 }
 pub mod ClipboardWriteResult {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " Result of a clipboard write reply.\n"]
     pub type Type = ::core::ffi::c_int;
     #[doc = " The clipboard write completed successfully."]
@@ -2431,6 +2523,8 @@ pub type TerminalClipboardWriteFn = ::core::option::Option<
     ),
 >;
 pub mod ClipboardReadResult {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " Result of a clipboard read reply.\n"]
     pub type Type = ::core::ffi::c_int;
     #[doc = " The clipboard was read; the reply carries its contents."]
@@ -2545,6 +2639,8 @@ pub type TerminalDesktopNotificationFn = ::core::option::Option<
     ),
 >;
 pub mod TerminalProgressState {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " State of a terminal progress report.\n"]
     pub type Type = ::core::ffi::c_int;
     #[doc = " Remove any visible progress indication."]
@@ -2587,6 +2683,8 @@ pub type TerminalProgressReportFn = ::core::option::Option<
     ),
 >;
 pub mod ProgramStatusState {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " What a program says it is doing, in a program status report (OSC 7501).\n\n See GhosttyTerminalProgramStatus for an overview of the protocol.\n"]
     pub type Type = ::core::ffi::c_int;
     #[doc = " At rest, waiting for the user's next instruction. For example, an\n interactive tool sitting at its own prompt."]
@@ -2605,6 +2703,8 @@ pub mod ProgramStatusState {
     pub const MAX_VALUE: Type = 2147483647;
 }
 pub mod ProgramStatusKind {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " What a blocked program needs from the user, in a program status report\n (OSC 7501).\n"]
     pub type Type = ::core::ffi::c_int;
     #[doc = " The program didn't say, or the state isn't\n GHOSTTY_PROGRAM_STATUS_STATE_BLOCKED."]
@@ -2655,6 +2755,8 @@ pub type TerminalProgramStatusFn = ::core::option::Option<
     ),
 >;
 pub mod SemanticPromptKind {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " The step of a command that a shell integration event reports.\n\n More kinds may be added in later versions, so ignore any kind you don't\n handle.\n"]
     pub type Type = ::core::ffi::c_int;
     #[doc = " Never reported. This exists so that a zeroed value is not mistaken\n for a real event."]
@@ -2671,6 +2773,8 @@ pub mod SemanticPromptKind {
     pub const MAX_VALUE: Type = 2147483647;
 }
 pub mod SemanticPromptPromptKind {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " Which prompt a `GHOSTTY_SEMANTIC_PROMPT_PROMPT_START` event starts.\n\n Most shells only draw a primary prompt. Some also draw a prompt on the\n right side of the line, or a prompt at the start of each extra line\n when a command spans several lines.\n"]
     pub type Type = ::core::ffi::c_int;
     #[doc = " The main prompt shown before each command. This is used when the\n shell doesn't say which prompt it is drawing."]
@@ -2723,6 +2827,8 @@ pub type TerminalResetFn = ::core::option::Option<
     unsafe extern "C" fn(terminal: Terminal, userdata: *mut ::core::ffi::c_void),
 >;
 pub mod TerminalResizeWindowTag {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " The kind of window resize request passed to a\n GhosttyTerminalResizeWindowFn callback.\n\n New kinds may be added in later versions. Callbacks should ignore any\n tag they don't handle.\n"]
     pub type Type = ::core::ffi::c_int;
     #[doc = " Resize the window's text area to a size in rows and columns\n (CSI 8 ; rows ; columns t or DECCOLM). The value is in `value.grid`."]
@@ -2844,6 +2950,8 @@ pub struct TerminalModeConfig {
     pub value: bool,
 }
 pub mod TerminalOption {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " Terminal option identifiers.\n\n These values are used with ghostty_terminal_set() to configure\n terminal callbacks and associated state.\n"]
     pub type Type = ::core::ffi::c_int;
     #[doc = " Not a real option. ghostty_terminal_set() returns GHOSTTY_INVALID_VALUE\n for it. Its value is 0, so a zeroed or uninitialized variable is never\n mistaken for a real option."]
@@ -2948,6 +3056,8 @@ pub mod TerminalOption {
     pub const MAX_VALUE: Type = 2147483647;
 }
 pub mod TerminalData {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " Terminal data types.\n\n These values specify what type of data to extract from a terminal\n using `ghostty_terminal_get`.\n"]
     pub type Type = ::core::ffi::c_int;
     #[doc = " Invalid data type. Never results in any data extraction."]
@@ -3182,6 +3292,8 @@ unsafe extern "C" {
 #[doc = " Terminal state to add to VT output, as a bitmask of\n GHOSTTY_FORMATTER_EXTRA_* values.\n\n VT output is meant to be written to another terminal to recreate the\n screen. Without extras, it reproduces the text and how each cell is\n styled. Each extra adds sequences that restore one more piece of terminal\n state, such as the cursor position or the colors in the palette. Extras\n are only written when the format is GHOSTTY_FORMATTER_FORMAT_VT. Plain\n text and HTML output ignore them.\n\n Set extras with GHOSTTY_FORMATTER_OPT_EXTRAS. A new formatter uses\n GHOSTTY_FORMATTER_EXTRAS_DEFAULT. Use GHOSTTY_FORMATTER_EXTRAS_ALL to\n recreate the terminal as closely as possible.\n\n The bits combine with `|`. To change one extra and keep the rest, read the\n current value first:\n\n GhosttyFormatterExtras extras;\n ghostty_formatter_get(formatter, GHOSTTY_FORMATTER_OPT_EXTRAS, &extras);\n\n // Also restore the cursor position, but not the palette.\n extras |= GHOSTTY_FORMATTER_EXTRA_CURSOR;\n extras &= ~GHOSTTY_FORMATTER_EXTRA_PALETTE;\n\n ghostty_formatter_set(formatter, GHOSTTY_FORMATTER_OPT_EXTRAS, &extras);\n"]
 pub type FormatterExtras = u32;
 pub mod FormatterOption {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " Formatter options, set with ghostty_formatter_set() and read with\n ghostty_formatter_get().\n\n A new formatter emits plain text with trailing whitespace trimmed. To\n change that, call ghostty_formatter_set() with a GhosttyFormatterOption\n and a pointer to the new value. Options stay set across format calls, and\n a change takes effect on the next one. ghostty_formatter_get() reads an\n option back.\n\n | Option                            | Value type               | Default                            |\n | --------------------------------- | ------------------------ | ---------------------------------- |\n | `GHOSTTY_FORMATTER_OPT_EMIT`      | `GhosttyFormatterFormat` | `GHOSTTY_FORMATTER_FORMAT_PLAIN`   |\n | `GHOSTTY_FORMATTER_OPT_UNWRAP`    | `bool`                   | `false`                            |\n | `GHOSTTY_FORMATTER_OPT_TRIM`      | `bool`                   | `true`                             |\n | `GHOSTTY_FORMATTER_OPT_SELECTION` | `GhosttySelection`       | None (the whole screen)            |\n | `GHOSTTY_FORMATTER_OPT_EXTRAS`    | `GhosttyFormatterExtras` | `GHOSTTY_FORMATTER_EXTRAS_DEFAULT` |\n\n Each option lists the type its value points to. To set an option, pass a\n pointer to a value of that type. To read one, pass a pointer to a\n variable of that type and the formatter writes the current value there.\n"]
     pub type Type = ::core::ffi::c_int;
     #[doc = " Not an option. Setting or reading it returns GHOSTTY_INVALID_VALUE."]
@@ -3250,6 +3362,8 @@ unsafe extern "C" {
     pub fn ghostty_formatter_free(formatter: Formatter);
 }
 pub mod RenderStateDirty {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " Dirty state of a render state after update.\n"]
     pub type Type = ::core::ffi::c_int;
     #[doc = " Not dirty at all; rendering can be skipped."]
@@ -3278,6 +3392,8 @@ pub struct RenderStateRowId {
     pub bits: [u64; 2usize],
 }
 pub mod RenderStateData {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " Queryable data kinds for ghostty_render_state_get().\n"]
     pub type Type = ::core::ffi::c_int;
     #[doc = " Invalid / sentinel value."]
@@ -3332,6 +3448,8 @@ pub mod RenderStateData {
     pub const MAX_VALUE: Type = 2147483647;
 }
 pub mod RenderStateOption {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " Settable options for ghostty_render_state_set().\n"]
     pub type Type = ::core::ffi::c_int;
     #[doc = " Not a real option. ghostty_render_state_set() returns\n GHOSTTY_INVALID_VALUE for it. Its value is 0, so a zeroed or\n uninitialized variable is never mistaken for a real option."]
@@ -3344,6 +3462,8 @@ pub mod RenderStateOption {
     pub const MAX_VALUE: Type = 2147483647;
 }
 pub mod ImageProtocol {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " The image protocols that a terminal supports.\n\n The render state uses this to say which protocol each image placement\n came from (see GHOSTTY_RENDER_STATE_IMAGE_DATA_PROTOCOL). Use it to\n decide where to read the image's pixels. Unlike the other image types\n here, the name has no RenderState prefix, because the protocol isn't\n specific to the render state.\n\n New protocols may be added in later versions. Skip placements with a\n protocol you don't support.\n"]
     pub type Type = ::core::ffi::c_int;
     #[doc = " The Kitty graphics protocol. Read the image with\n  ghostty_kitty_graphics_image()."]
@@ -3352,6 +3472,8 @@ pub mod ImageProtocol {
     pub const MAX_VALUE: Type = 2147483647;
 }
 pub mod RenderStateKittyPlacementKind {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " The kinds of Kitty graphics placements in a render state's image list.\n\n Read with GHOSTTY_RENDER_STATE_IMAGE_DATA_KITTY_KIND. Most renderers\n can draw every kind the same way. The kind is useful when you need to\n tell them apart, for example for debugging.\n"]
     pub type Type = ::core::ffi::c_int;
     #[doc = " Part of a virtual placement: one run of neighboring placeholder\n  cells in a single row. It is always one row tall."]
@@ -3364,6 +3486,8 @@ pub mod RenderStateKittyPlacementKind {
     pub const MAX_VALUE: Type = 2147483647;
 }
 pub mod RenderStateImageData {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " Data you can read about the current placement of an image iterator\n with ghostty_render_state_image_get().\n\n The type in parentheses is the type that the `out` pointer must point\n to. All pixel values use the cell size set with ghostty_terminal_resize().\n\n Some values only apply to one protocol, and have the protocol in their\n name. For example, GHOSTTY_RENDER_STATE_IMAGE_DATA_KITTY_KIND only\n applies to Kitty graphics placements. Reading one of these for a\n placement from another protocol returns GHOSTTY_NO_VALUE.\n"]
     pub type Type = ::core::ffi::c_int;
     #[doc = " Invalid value. Querying it returns GHOSTTY_INVALID_VALUE."]
@@ -3410,6 +3534,8 @@ pub mod RenderStateImageData {
     pub const MAX_VALUE: Type = 2147483647;
 }
 pub mod RenderStateRowData {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " Queryable data kinds for ghostty_render_state_row_get().\n"]
     pub type Type = ::core::ffi::c_int;
     #[doc = " Invalid / sentinel value."]
@@ -3432,6 +3558,8 @@ pub mod RenderStateRowData {
     pub const MAX_VALUE: Type = 2147483647;
 }
 pub mod RenderStateRowOption {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " Settable options for ghostty_render_state_row_set().\n"]
     pub type Type = ::core::ffi::c_int;
     #[doc = " Not a real option. ghostty_render_state_row_set() returns\n GHOSTTY_INVALID_VALUE for it. Its value is 0, so a zeroed or\n uninitialized variable is never mistaken for a real option."]
@@ -3615,6 +3743,8 @@ unsafe extern "C" {
     ) -> Result::Type;
 }
 pub mod RenderStateRowCellsData {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " Queryable data kinds for ghostty_render_state_row_cells_get().\n"]
     pub type Type = ::core::ffi::c_int;
     #[doc = " Invalid / sentinel value."]
@@ -3745,6 +3875,8 @@ unsafe extern "C" {
     ) -> Result::Type;
 }
 pub mod SgrAttributeTag {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " SGR attribute tags.\n\n These values identify the type of an SGR attribute in a tagged union.\n Use the tag to determine which field in the attribute value union to access.\n"]
     pub type Type = ::core::ffi::c_int;
     pub const UNSET: Type = 0;
@@ -3781,6 +3913,8 @@ pub mod SgrAttributeTag {
     pub const MAX_VALUE: Type = 2147483647;
 }
 pub mod SgrUnderline {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " Underline style types.\n"]
     pub type Type = ::core::ffi::c_int;
     pub const NONE: Type = 0;
@@ -3916,6 +4050,8 @@ impl Default for SysImage {
     }
 }
 pub mod SysLogLevel {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " Log severity levels for the log callback."]
     pub type Type = ::core::ffi::c_int;
     pub const ERROR: Type = 0;
@@ -3950,6 +4086,8 @@ pub type SysRandomSecureFn = ::core::option::Option<
     unsafe extern "C" fn(userdata: *mut ::core::ffi::c_void, buf: *mut u8, len: usize) -> bool,
 >;
 pub mod SysOption {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " System option identifiers for ghostty_sys_set()."]
     pub type Type = ::core::ffi::c_int;
     #[doc = " Not a real option. ghostty_sys_set() returns GHOSTTY_INVALID_VALUE for\n it. Its value is 0, so a zeroed or uninitialized variable is never\n mistaken for a real option."]
@@ -3984,13 +4122,15 @@ unsafe extern "C" {
     );
 }
 #[repr(C)]
-#[derive(Debug, Copy, Clone)]
+#[derive(Debug)]
 pub struct KeyEventImpl {
     _unused: [u8; 0],
 }
 #[doc = " Opaque handle to a key event.\n\n This handle represents a keyboard input event containing information about\n the physical key pressed, modifiers, and generated text.\n"]
 pub type KeyEvent = *mut KeyEventImpl;
 pub mod KeyAction {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " Keyboard input event types.\n"]
     pub type Type = ::core::ffi::c_int;
     #[doc = " Key was released"]
@@ -4020,6 +4160,8 @@ pub struct KeyEventWin32 {
 #[doc = " Keyboard modifier keys bitmask.\n\n A bitmask representing all keyboard modifiers. This tracks which modifier keys\n are pressed and, where supported by the platform, which side (left or right)\n of each modifier is active.\n\n Use the GHOSTTY_MODS_* constants to test and set individual modifiers.\n\n Modifier side bits are only meaningful when the corresponding modifier bit is set.\n Not all platforms support distinguishing between left and right modifier\n keys and Ghostty is built to expect that some platforms may not provide this\n information.\n"]
 pub type Mods = u16;
 pub mod Key {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " Physical key codes.\n\n The set of key codes that Ghostty is aware of. These represent physical keys\n on the keyboard and are layout-independent. For example, the \"a\" key on a US\n keyboard is the same as the \"ф\" key on a Russian keyboard, but both will\n report the same key_a value.\n\n Layout-dependent strings are provided separately as UTF-8 text and are produced\n by the platform. These values are based on the W3C UI Events KeyboardEvent code\n standard. See: https://www.w3.org/TR/uievents-code\n"]
     pub type Type = ::core::ffi::c_int;
     pub const UNIDENTIFIED: Type = 0;
@@ -4280,7 +4422,7 @@ unsafe extern "C" {
     pub fn ghostty_key_event_get_win32(event: KeyEvent) -> KeyEventWin32;
 }
 #[repr(C)]
-#[derive(Debug, Copy, Clone)]
+#[derive(Debug)]
 pub struct KeyEncoderImpl {
     _unused: [u8; 0],
 }
@@ -4289,6 +4431,8 @@ pub type KeyEncoder = *mut KeyEncoderImpl;
 #[doc = " Kitty keyboard protocol flags.\n\n Bitflags representing the various modes of the Kitty keyboard protocol.\n These can be combined using bitwise OR operations. Valid values all\n start with `GHOSTTY_KITTY_KEY_`.\n"]
 pub type KittyKeyFlags = u8;
 pub mod OptionAsAlt {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " macOS option key behavior.\n\n Determines whether the \"option\" key on macOS is treated as \"alt\" or not.\n See the Ghostty `macos-option-as-alt` configuration option for more details.\n"]
     pub type Type = ::core::ffi::c_int;
     #[doc = " Option key is not treated as alt"]
@@ -4303,6 +4447,8 @@ pub mod OptionAsAlt {
     pub const MAX_VALUE: Type = 2147483647;
 }
 pub mod KeyEncoderOption {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " Key encoder option identifiers.\n\n These values are used with ghostty_key_encoder_set() to configure\n the behavior of the key encoder.\n"]
     pub type Type = ::core::ffi::c_int;
     #[doc = " Not a real option. ghostty_key_encoder_set() returns\n GHOSTTY_INVALID_VALUE for it. Its value is 0, so a zeroed or\n uninitialized variable is never mistaken for a real option."]
@@ -4365,13 +4511,15 @@ unsafe extern "C" {
     ) -> Result::Type;
 }
 #[repr(C)]
-#[derive(Debug, Copy, Clone)]
+#[derive(Debug)]
 pub struct MouseEventImpl {
     _unused: [u8; 0],
 }
 #[doc = " Opaque handle to a mouse event.\n\n This handle represents a normalized mouse input event containing\n action, button, modifiers, and surface-space position.\n"]
 pub type MouseEvent = *mut MouseEventImpl;
 pub mod MouseAction {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " Mouse event action type.\n"]
     pub type Type = ::core::ffi::c_int;
     #[doc = " Mouse button was pressed."]
@@ -4384,6 +4532,8 @@ pub mod MouseAction {
     pub const MAX_VALUE: Type = 2147483647;
 }
 pub mod MouseButton {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " Mouse button identity.\n"]
     pub type Type = ::core::ffi::c_int;
     pub const UNKNOWN: Type = 0;
@@ -4467,13 +4617,15 @@ unsafe extern "C" {
     pub fn ghostty_mouse_event_get_position(event: MouseEvent) -> MousePosition;
 }
 #[repr(C)]
-#[derive(Debug, Copy, Clone)]
+#[derive(Debug)]
 pub struct MouseEncoderImpl {
     _unused: [u8; 0],
 }
 #[doc = " Opaque handle to a mouse encoder instance.\n\n This handle represents a mouse encoder that converts normalized\n mouse events into terminal escape sequences.\n"]
 pub type MouseEncoder = *mut MouseEncoderImpl;
 pub mod MouseTrackingMode {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " Mouse tracking mode.\n"]
     pub type Type = ::core::ffi::c_int;
     #[doc = " Mouse reporting disabled."]
@@ -4490,6 +4642,8 @@ pub mod MouseTrackingMode {
     pub const MAX_VALUE: Type = 2147483647;
 }
 pub mod MouseFormat {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " Mouse output format.\n"]
     pub type Type = ::core::ffi::c_int;
     pub const X10: Type = 0;
@@ -4523,6 +4677,8 @@ pub struct MouseEncoderSize {
     pub padding_left: u32,
 }
 pub mod MouseEncoderOption {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " Mouse encoder option identifiers.\n\n These values are used with ghostty_mouse_encoder_set() to configure\n the behavior of the mouse encoder.\n"]
     pub type Type = ::core::ffi::c_int;
     #[doc = " Not a real option. ghostty_mouse_encoder_set() returns\n GHOSTTY_INVALID_VALUE for it. Its value is 0, so a zeroed or\n uninitialized variable is never mistaken for a real option."]
@@ -4581,6 +4737,8 @@ unsafe extern "C" {
     ) -> Result::Type;
 }
 pub mod MouseShape {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " Mouse pointer shapes based on the W3C cursor names.\n\n Hosts map these values to their native pointer shapes; not every platform\n supports every shape. These are pointer shapes, not terminal text cursors.\n"]
     pub type Type = ::core::ffi::c_int;
     pub const DEFAULT: Type = 0;
@@ -4620,6 +4778,8 @@ pub mod MouseShape {
     pub const MAX_VALUE: Type = 2147483647;
 }
 pub mod PasteSource {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " Why a paste happened."]
     pub type Type = ::core::ffi::c_int;
     #[doc = " The user pasted from a clipboard: keybind, menu, middle click."]
@@ -4681,6 +4841,8 @@ unsafe extern "C" {
     ) -> Result::Type;
 }
 pub mod SearchStatus {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " Progress state of a search.\n"]
     pub type Type = ::core::ffi::c_int;
     #[doc = " ghostty_search_tick() can make progress without terminal access."]
@@ -4693,6 +4855,8 @@ pub mod SearchStatus {
     pub const MAX_VALUE: Type = 2147483647;
 }
 pub mod SearchScroll {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " Scroll policy applied when a match becomes selected via\n ghostty_search_select_next() or ghostty_search_select_prev().\n"]
     pub type Type = ::core::ffi::c_int;
     #[doc = " Scroll the viewport so the match is visible, only if it is not\n already visible. This is the default."]
@@ -4703,6 +4867,8 @@ pub mod SearchScroll {
     pub const MAX_VALUE: Type = 2147483647;
 }
 pub mod SearchData {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " Data fields readable with ghostty_search_get(). The output value\n type is documented per field.\n\n All reads reflect the terminal's active screen as of the last feed.\n When the running application switches to the alternate screen, the\n next feed switches counts, matches, and selection to that screen's\n results. Primary screen results, including completed scrollback\n searches, are retained and restored on the way back.\n"]
     pub type Type = ::core::ffi::c_int;
     #[doc = " Not a real data type. ghostty_search_get() returns GHOSTTY_INVALID_VALUE\n for it. Its value is 0, so a zeroed or uninitialized variable is never\n mistaken for a real data type."]
@@ -4727,6 +4893,8 @@ pub mod SearchData {
     pub const MAX_VALUE: Type = 2147483647;
 }
 pub mod SearchOption {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " Options writable with ghostty_search_set(). The value type, and\n what a NULL value means, is documented per option.\n"]
     pub type Type = ::core::ffi::c_int;
     #[doc = " Not a real option. ghostty_search_set() returns GHOSTTY_INVALID_VALUE for\n it. Its value is 0, so a zeroed or uninitialized variable is never\n mistaken for a real option."]
@@ -4798,6 +4966,8 @@ unsafe extern "C" {
     ) -> Result::Type;
 }
 pub mod SnapshotDecoderOption {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " Configurable snapshot decoder options.\n\n Options may only be changed before decoding starts. Calling\n ghostty_snapshot_decoder_set() after ghostty_snapshot_decoder_ready() or\n ghostty_snapshot_decoder_decode() returns GHOSTTY_INVALID_VALUE."]
     pub type Type = ::core::ffi::c_int;
     #[doc = " Not a real option. ghostty_snapshot_decoder_set() returns\n GHOSTTY_INVALID_VALUE for it. Its value is 0, so a zeroed or\n uninitialized variable is never mistaken for a real option."]
@@ -4814,6 +4984,8 @@ pub mod SnapshotDecoderOption {
     pub const MAX_VALUE: Type = 2147483647;
 }
 pub mod SnapshotDecoderProgressKind {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " What the most recent successful ghostty_snapshot_decoder_next() call\n decoded.\n\n Query it with GHOSTTY_SNAPSHOT_DECODER_DATA_PROGRESS_KIND, then read the\n progress values that apply to that kind."]
     pub type Type = ::core::ffi::c_int;
     #[doc = " One history page, together with the Kitty graphics placements pinned\n to it. GHOSTTY_SNAPSHOT_DECODER_DATA_PROGRESS_ROWS and\n GHOSTTY_SNAPSHOT_DECODER_DATA_PROGRESS_REMAINING describe it."]
@@ -4824,6 +4996,8 @@ pub mod SnapshotDecoderProgressKind {
     pub const MAX_VALUE: Type = 2147483647;
 }
 pub mod SnapshotDecoderData {
+    #[allow(unused_imports)]
+    use super::*;
     #[doc = " Queryable snapshot decoder data.\n\n Each variant documents the output pointer type expected by\n ghostty_snapshot_decoder_get()."]
     pub type Type = ::core::ffi::c_int;
     #[doc = " Invalid data type. Never results in data extraction."]

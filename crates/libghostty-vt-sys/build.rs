@@ -445,11 +445,11 @@ mod vendored {
         }
 
         let downloaded = if archive.exists() { &archive } else { &partial };
-        let mut file = std::fs::File::open(downloaded).expect("open release download");
-        let mut hash = Sha256::new();
-        std::io::copy(&mut file, &mut hash).expect("hash release download");
-        drop(file);
-        let actual = format!("{:x}", hash.finalize());
+        let bytes = std::fs::read(downloaded).expect("read cached release download");
+        let actual: String = Sha256::digest(&bytes)
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect();
         if actual != GHOSTTY_TARBALL_SHA256 {
             std::fs::remove_file(downloaded).expect("remove invalid release download");
             panic!("SHA-256 mismatch for {name}: expected {GHOSTTY_TARBALL_SHA256}, got {actual}");
