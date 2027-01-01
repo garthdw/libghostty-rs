@@ -10,7 +10,7 @@
     reason = "test helpers unwrap too, outside clippy's exemption for test functions"
 )]
 
-use libghostty_vt::{Terminal, effect, sys};
+use libghostty_vt::{Terminal, TerminalView, effect, sys};
 
 /// Transmit a base64-encoded PNG as image 1 and return the terminal's reply.
 fn transmit_png(base64: &str) -> String {
@@ -18,7 +18,7 @@ fn transmit_png(base64: &str) -> String {
         output: Vec<u8>,
     }
     impl effect::OnPtyWrite for Handler {
-        fn on_pty_write<'t>(&mut self, _terminal: &'t Terminal<'_>, data: &'t [u8]) {
+        fn on_pty_write<'t>(&mut self, _terminal: &'t TerminalView<'_>, data: &'t [u8]) {
             self.output.extend_from_slice(data);
         }
     }

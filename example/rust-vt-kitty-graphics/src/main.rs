@@ -1,5 +1,5 @@
 use libghostty_vt::{
-    Terminal,
+    Terminal, TerminalView,
     alloc::{Allocator, Bytes},
     effect,
     error::Error,
@@ -279,7 +279,7 @@ fn main() -> Result<(), Error> {
     struct Handler;
 
     impl effect::OnPtyWrite for Handler {
-        fn on_pty_write<'t>(&mut self, _terminal: &'t Terminal<'_>, data: &'t [u8]) {
+        fn on_pty_write<'t>(&mut self, _terminal: &'t TerminalView<'_>, data: &'t [u8]) {
             println!("  response ({} bytes): {}", data.len(), data.escape_ascii());
         }
     }
