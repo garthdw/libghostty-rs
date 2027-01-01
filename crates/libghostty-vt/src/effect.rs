@@ -13,12 +13,12 @@
 //! # Example
 //!
 //! ```rust
-//! use libghostty_vt::{effect, Terminal};
+//! use libghostty_vt::{effect, Terminal, TerminalView};
 //! # use libghostty_vt::error::Error;
 //!
 //! struct Handler;
 //! impl effect::OnBell for Handler {
-//!     fn on_bell(&mut self, _terminal: &Terminal<'_>) {
+//!     fn on_bell(&mut self, _terminal: &TerminalView<'_>) {
 //!         println!("Bell rang!")
 //!     }
 //! }
@@ -38,7 +38,7 @@
 use std::{marker::PhantomData, num::NonZeroU16};
 
 use crate::{
-    Terminal,
+    TerminalView,
     error::{Error, Result},
     ffi, osc,
     report::{ColorScheme, SizeReportSize},
@@ -47,16 +47,16 @@ use crate::{
 
 struct Userdata;
 impl value::sealed::Sealed for Userdata {}
-impl value::Key<Terminal<'_>> for Userdata {
+impl value::Key<TerminalView<'_>> for Userdata {
     type Seed = ();
     type CVal = std::ffi::c_void;
     type Value<'src> = std::ffi::c_void;
 }
-impl value::AutoSetter<Terminal<'_>> for Userdata {
+impl value::AutoSetter<TerminalView<'_>> for Userdata {
     const TAG: std::ffi::c_int = ffi::TerminalOption::USERDATA;
 }
 
-impl<'alloc> Terminal<'alloc> {
+impl<'alloc> TerminalView<'alloc> {
     /// Register [effect handlers](crate::effect) for the terminal.
     ///
     /// The handler type `H` is a user-defined type that can implement one or more
@@ -68,14 +68,14 @@ impl<'alloc> Terminal<'alloc> {
     /// use cases this may be used to conditionally register effect handlers.
     ///
     /// The effect handler can be retrieved later through
-    /// [`Terminal::effect_handler`] or [`Terminal::effect_handler_mut`].
+    /// [`TerminalView::effect_handler`] or [`TerminalView::effect_handler_mut`].
     ///
     /// See the [Effects guide].
     ///
     #[doc = crate::guide_ref!("Effects guide", "effects")]
     pub fn register_effects<H: 'static>(&mut self, effs: H) -> Result<Effects<'_, 'alloc, H>> {
         self.unregister_effects()?;
-        let effs = self.effect_handler.insert(Box::new(effs));
+        let effs = self.effect_handler_slot_mut().insert(Box::new(effs));
 
         // SAFETY: Let's talk about how this is safe aliasing-wise.
         // The only situations where a mutable reference is created are either
@@ -101,9 +101,8 @@ impl<'alloc> Terminal<'alloc> {
     /// Returns [`Error::InvalidValue`] if an effect handler hasn't been
     /// installed or the current handler is not of type `H`.
     pub fn effect_handler<H: 'static>(&self) -> Result<&H> {
-        self.effect_handler
-            .as_ref()
-            .and_then(|h| h.downcast_ref::<H>())
+        self.effect_handler_slot()
+            .and_then(<dyn std::any::Any>::downcast_ref::<H>)
             .ok_or(Error::InvalidValue)
     }
 
@@ -114,7 +113,7 @@ impl<'alloc> Terminal<'alloc> {
     /// Returns [`Error::InvalidValue`] if an effect handler hasn't been
     /// installed or the current handler is not of type `H`.
     pub fn effect_handler_mut<H: 'static>(&mut self) -> Result<&mut H> {
-        self.effect_handler
+        self.effect_handler_slot_mut()
             .as_mut()
             .and_then(|h| h.downcast_mut::<H>())
             .ok_or(Error::InvalidValue)
@@ -123,11 +122,11 @@ impl<'alloc> Terminal<'alloc> {
 
 /// Builder for adding [effect handlers](crate::effect) to a terminal.
 ///
-/// Returned by [`Terminal::register_effects`].
+/// Returned by [`TerminalView::register_effects`].
 #[doc = crate::guide_ref!("Effects guide", "effect")]
 #[derive(Debug)]
 pub struct Effects<'t, 'alloc, H> {
-    terminal: &'t mut Terminal<'alloc>,
+    terminal: &'t mut TerminalView<'alloc>,
     _phan: PhantomData<H>,
 }
 
@@ -158,7 +157,7 @@ macro_rules! effects {
             )?
         }
     )*} => {
-        impl $crate::terminal::Terminal<'_> {
+        impl $crate::terminal::TerminalView<'_> {
             fn unregister_effects(&mut self) -> ::core::result::Result<(), $crate::error::Error> {
                 // SAFETY: Effects are designed to be unset.
                 unsafe { $(self.set_ptr::<keys::$trait>(::core::ptr::null(), $crate::value::sealed::Private)?;)* }
@@ -169,12 +168,12 @@ macro_rules! effects {
         $(
             pub struct $trait;
             impl $crate::value::sealed::Sealed for $trait {}
-            impl<'alloc> $crate::value::Key<$crate::Terminal<'alloc>> for $trait {
+            impl<'alloc> $crate::value::Key<$crate::TerminalView<'alloc>> for $trait {
                 type Seed = ();
                 type CVal = ::core::ffi::c_void;
                 type Value<'src> = ::core::ffi::c_void;
             }
-            impl<'alloc> $crate::value::AutoSetter<$crate::Terminal<'alloc>> for $trait {
+            impl<'alloc> $crate::value::AutoSetter<$crate::TerminalView<'alloc>> for $trait {
                 const TAG: ::core::ffi::c_int = $crate::ffi::TerminalOption::$opt;
             }
         )*
@@ -190,7 +189,7 @@ macro_rules! effects {
             #[doc = concat!("Handler function for the [`", stringify!($trait), "`] effect.")]
             fn $fn$(<$lf>)?(
                 &mut self,
-                terminal: &$($lf)? $crate::terminal::Terminal<'_>,
+                terminal: &$($lf)? $crate::terminal::TerminalView<'_>,
                 $($(
                     $arg1: $ty1,
                     $($args: $tys),*
@@ -211,15 +210,22 @@ macro_rules! effects {
                     userdata: *mut ::core::ffi::c_void,
                     $($($rawargs: $rawtys),*)?
                 ) $($(-> $rawretty)?)? {
-                    let obj = $crate::alloc::Object::new(terminal)
-                        .expect("received null terminal ptr in callback - this is a bug!");
-
-                    // Build a temporary borrowed Terminal view for the callback
+                    // Build a temporary borrowed TerminalView for the callback
                     // without taking ownership of the underlying ghostty terminal.
-                    let term = ::core::mem::ManuallyDrop::new($crate::terminal::Terminal::<'_> {
-                        inner: obj,
+                    let layout = $crate::terminal::TerminalLayout {
+                        inner: $crate::alloc::Object::new(terminal)
+                            .expect("received null terminal ptr in callback - this is a bug!"),
                         effect_handler: ::core::option::Option::None,
-                    });
+                        _unsized: [(); 0],
+                    };
+                    let unsized_ref: &$crate::terminal::TerminalLayout<'_, [()]> = &layout;
+                    // SAFETY: `TerminalView` is `#[repr(transparent)]` over
+                    // `TerminalLayout<'_, [()]>`, and `TerminalLayout` does not
+                    // free the C terminal on drop.
+                    let term = unsafe {
+                        &*(::core::ptr::from_ref(unsized_ref)
+                            as *const $crate::terminal::TerminalView<'_>)
+                    };
 
                     $($(
                     let ($arg1,$($args),*) = match $pre {
@@ -235,10 +241,20 @@ macro_rules! effects {
                         // the terminal is being mutated and effect callbacks are
                         // called.
                         let handler = unsafe { &mut *userdata.cast::<H>() };
-                        <H as $trait>::$fn(handler, &term, $($($arg1, $($args),*)?)?)
+                        <H as $trait>::$fn(handler, term, $($($arg1, $($args),*)?)?)
                     };
                     $(
-                        $(let mut $term = term;)?
+                        $(
+                            // The handler's shared borrow has ended, so this one can be mutable.
+                            let mut layout = layout;
+                            let unsized_mut: &mut $crate::terminal::TerminalLayout<'_, [()]> =
+                                &mut layout;
+                            // SAFETY: As for the shared reference above.
+                            let $term = unsafe {
+                                &mut *(::core::ptr::from_mut(unsized_mut)
+                                    as *mut $crate::terminal::TerminalView<'_>)
+                            };
+                        )?
                         $post
                     )?
                 }
@@ -303,12 +319,12 @@ effects! {
     /// `held` is false when the hold ends, which happens when:
     ///
     ///   - the program resets mode 2026
-    ///   - the terminal is fully reset, by the program (RIS) or by [`Terminal::reset()`]
-    ///   - the terminal is resized with [`Terminal::resize()`]
+    ///   - the terminal is fully reset, by the program (RIS) or by [`TerminalView::reset()`]
+    ///   - the terminal is resized with [`TerminalView::resize()`]
     ///
     /// The two calls always come in pairs. Setting the mode while a hold is
     /// already active does nothing, and neither does resetting it when there
-    /// is no hold. Changing the mode yourself with [`Terminal::set_mode()`]
+    /// is no hold. Changing the mode yourself with [`TerminalView::set_mode()`]
     /// never invokes the callback.
     ///
     /// # Safety
@@ -364,7 +380,7 @@ effects! {
     /// Effect handler for when the terminal title changes
     /// via escape sequences (e.g. OSC 0 or OSC 2).
     ///
-    /// Use [`Terminal::title()`] inside the callback to read the new value.
+    /// Use [`TerminalView::title()`] inside the callback to read the new value.
     pub trait OnTitleChanged {
         const OPTION = TITLE_CHANGED;
         type Raw = TerminalTitleChangedFn;
@@ -376,7 +392,7 @@ effects! {
     /// Effect handler for when the terminal pwd (current working
     /// directory) changes via escape sequences: OSC 7 (file:// URI),
     /// OSC 9 (ConEmu CurrentDir), or OSC 1337 CurrentDir (iTerm2).
-    /// Use [`Terminal::pwd()`] inside the callback to read the new value.
+    /// Use [`TerminalView::pwd()`] inside the callback to read the new value.
     ///
     /// The terminal stores whatever bytes the shell emitted, without parsing.
     /// That means for OSC 7 the value is the raw URI (typically file://...);
@@ -384,7 +400,7 @@ effects! {
     /// for decoding any URI scheme or host if it cares about them.
     ///
     /// The callback also fires when the shell clears the pwd (e.g. an empty
-    /// OSC 7). In that case [`Terminal::pwd()`] returns a zero-length slice.
+    /// OSC 7). In that case [`TerminalView::pwd()`] returns a zero-length slice.
     pub trait OnPwdChanged {
         const OPTION = PWD_CHANGED;
         type Raw = TerminalPwdChangedFn;
@@ -459,12 +475,12 @@ effects! {
     /// leaves the tertiary unit ID at zero:
     ///
     /// ```rust
-    /// # use libghostty_vt::{error::Error, Terminal};
+    /// # use libghostty_vt::{error::Error, Terminal, TerminalView};
     /// use libghostty_vt::effect::*;
     ///
     /// struct Handler;
     /// impl OnDeviceAttributes for Handler {
-    ///     fn on_device_attributes(&mut self, _terminal: &Terminal<'_>) -> Option<DeviceAttributes> {
+    ///     fn on_device_attributes(&mut self, _terminal: &TerminalView<'_>) -> Option<DeviceAttributes> {
     ///         const FEATURES: [DeviceAttributeFeature; 2] = [
     ///             DeviceAttributeFeature::ANSI_COLOR,
     ///             DeviceAttributeFeature::CLIPBOARD,
@@ -562,9 +578,9 @@ effects! {
     /// false and one-time passwords are not consumed).
     ///
     /// Installing this callback also enables Kitty paste events (mode 5522):
-    /// [`Terminal::paste`] sends the program an event instead of the text,
+    /// [`TerminalView::paste`] sends the program an event instead of the text,
     /// and the program's follow-up read arrives here with granted set since
-    /// the user already pasted. See [`Terminal::paste`].
+    /// the user already pasted. See [`TerminalView::paste`].
     pub trait OnClipboardRead {
         const OPTION = CLIPBOARD_READ;
         type Raw = TerminalClipboardReadFn;
@@ -643,8 +659,8 @@ effects! {
     /// A full reset (RIS, `ESC c`) removes every record. When that happens,
     /// the terminal calls this with a [`ProgramStatusState::Clear`] report
     /// and an empty id, and then calls the [`crate::effect::OnReset`] callback.
-    /// This only happens when `ESC c` is processed by [`Terminal::vt_write`]
-    /// or [`Terminal::vt_write_until`]. [`Terminal::reset`] doesn't
+    /// This only happens when `ESC c` is processed by [`TerminalView::vt_write`]
+    /// or [`TerminalView::vt_write_until`]. [`TerminalView::reset`] doesn't
     /// call this, so clear your records yourself after calling it.
     ///
     /// [`title`](ProgramStatus::title) and
@@ -662,7 +678,7 @@ effects! {
     /// ```rust
     /// use std::cell::RefCell;
     /// use std::collections::HashMap;
-    /// use libghostty_vt::{Terminal, effect};
+    /// use libghostty_vt::{Terminal, TerminalView, effect};
     ///
     /// #[derive(Default)]
     /// struct Handler {
@@ -672,7 +688,7 @@ effects! {
     /// }
     ///
     /// impl effect::OnPtyWrite for Handler {
-    ///     fn on_pty_write<'t>(&mut self, _terminal: &'t Terminal<'_>, data: &'t [u8]) {
+    ///     fn on_pty_write<'t>(&mut self, _terminal: &'t TerminalView<'_>, data: &'t [u8]) {
     ///         // Write `bytes` back to the pty.
     /// #       self.pty.extend_from_slice(data);
     ///     }
@@ -681,7 +697,7 @@ effects! {
     /// impl effect::OnProgramStatus for Handler {
     ///     fn on_program_status<'t>(
     ///         &mut self,
-    ///         _terminal: &'t Terminal<'_>,
+    ///         _terminal: &'t TerminalView<'_>,
     ///         report: effect::ProgramStatus,
     ///     ) {
     ///         // A panic in the callback aborts the process, so ignore a
@@ -710,7 +726,7 @@ effects! {
     ///     }
     /// }
     ///
-    /// # fn ids(terminal: &Terminal<'_>) -> Vec<Vec<u8>> {
+    /// # fn ids(terminal: &TerminalView<'_>) -> Vec<Vec<u8>> {
     /// #     let handler = terminal.effect_handler::<Handler>().unwrap();
     /// #     let mut ids: Vec<_> = handler.records.keys().cloned().collect();
     /// #     ids.sort();
@@ -837,9 +853,9 @@ effects! {
     /// A soft reset (DECSTR, `CSI ! p`) keeps the screen, title and working
     /// directory, and doesn't call this.
     ///
-    /// [`Terminal::reset`] doesn't call this either: only a reset the
-    /// running program sends through [`Terminal::vt_write`] or
-    /// [`Terminal::vt_write_until`] does.
+    /// [`TerminalView::reset`] doesn't call this either: only a reset the
+    /// running program sends through [`TerminalView::vt_write`] or
+    /// [`TerminalView::vt_write_until`] does.
     pub trait OnReset {
         const OPTION = RESET;
         type Raw = TerminalResetFn;
@@ -862,24 +878,24 @@ effects! {
     /// for users.
     ///
     /// The terminal is resized to the size you return as soon as the handler
-    /// returns, as if by [`Terminal::resize`], so the rest of the same
-    /// [`Terminal::vt_write`] already uses it. Programs that use DECCOLM often
+    /// returns, as if by [`TerminalView::resize`], so the rest of the same
+    /// [`TerminalView::vt_write`] already uses it. Programs that use DECCOLM often
     /// draw right after it, so resizing any later leaves their output laid out
-    /// at the old width. A size that [`Terminal::resize`] would reject, such as
+    /// at the old width. A size that [`TerminalView::resize`] would reject, such as
     /// one with no rows, is ignored.
     ///
     /// Without this callback, resize requests are ignored.
     ///
     /// ```rust
     /// use std::num::NonZeroU16;
-    /// use libghostty_vt::{effect, report::SizeReportSize, Terminal};
+    /// use libghostty_vt::{effect, report::SizeReportSize, Terminal, TerminalView};
     ///
     /// struct Handler;
     ///
     /// impl effect::OnResizeWindow for Handler {
     ///     fn on_resize_window(
     ///         &mut self,
-    ///         terminal: &Terminal<'_>,
+    ///         terminal: &TerminalView<'_>,
     ///         request: effect::ResizeWindow
     ///     ) -> Option<SizeReportSize> {
     ///         match request {
@@ -951,11 +967,11 @@ effects! {
     ///   malformed.
     /// - Supported protocols that you turned off.
     ///
-    /// The callback runs during [`Terminal::vt_write`]. It may write a reply to
+    /// The callback runs during [`TerminalView::vt_write`]. It may write a reply to
     /// the pty, and that reply stays in order with the terminal's own
-    /// replies. It must not call [`Terminal::vt_write`] on the same terminal.
+    /// replies. It must not call [`TerminalView::vt_write`] on the same terminal.
     ///
-    /// Nothing is reported until [`Terminal::set_unknown_max_bytes`] is also set
+    /// Nothing is reported until [`TerminalView::set_unknown_max_bytes`] is also set
     /// to a nonzero value. Installing the callback by itself keeps no sequence
     /// data and allocates no sequence-capture buffers.
     pub trait OnUnknownSequence {
@@ -1468,7 +1484,7 @@ impl<'a> ClipboardReplyContent<'a> {
 }
 
 /// A MIME type passed to libghostty without copying, as listed in a
-/// [`ClipboardRead::reply`] or offered to [`Terminal::paste`].
+/// [`ClipboardRead::reply`] or offered to [`TerminalView::paste`].
 #[derive(Clone, Copy, Debug)]
 #[repr(transparent)]
 pub struct ClipboardMime<'a> {
@@ -1549,7 +1565,7 @@ pub enum UnknownSequence<'t> {
         /// until the callback returns. Copy them if you need them later.
         content: &'t [u8],
         /// True if the sequence was longer than
-        /// [`Terminal::set_unknown_max_bytes`], or memory ran out while
+        /// [`TerminalView::set_unknown_max_bytes`], or memory ran out while
         /// reading it. In that case `content` holds only the beginning of the
         /// sequence.
         truncated: bool,
@@ -2280,7 +2296,7 @@ pub(crate) struct MockPty {
 
 #[cfg(test)]
 impl OnPtyWrite for MockPty {
-    fn on_pty_write<'t>(&mut self, _terminal: &'t Terminal<'_>, data: &'t [u8]) {
+    fn on_pty_write<'t>(&mut self, _terminal: &'t TerminalView<'_>, data: &'t [u8]) {
         self.pty.extend_from_slice(data);
     }
 }
@@ -2288,7 +2304,7 @@ impl OnPtyWrite for MockPty {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{mode::Mode, terminal::Boundary};
+    use crate::{Terminal, mode::Mode, terminal::Boundary};
     use std::mem::ManuallyDrop;
 
     struct CountingHandler {
@@ -2296,7 +2312,10 @@ mod tests {
     }
 
     impl OnDeviceAttributes for CountingHandler {
-        fn on_device_attributes(&mut self, _terminal: &Terminal<'_>) -> Option<DeviceAttributes> {
+        fn on_device_attributes(
+            &mut self,
+            _terminal: &TerminalView<'_>,
+        ) -> Option<DeviceAttributes> {
             self.callback_count += 1;
             Some(DeviceAttributes {
                 primary: PrimaryDeviceAttributes::new(
@@ -2407,7 +2426,7 @@ mod tests {
             output: Vec<u8>,
         }
         impl<F> OnPtyWrite for Handler<F> {
-            fn on_pty_write<'t>(&mut self, _terminal: &'t Terminal<'_>, data: &'t [u8]) {
+            fn on_pty_write<'t>(&mut self, _terminal: &'t TerminalView<'_>, data: &'t [u8]) {
                 self.output.extend_from_slice(data);
             }
         }
@@ -2417,7 +2436,7 @@ mod tests {
         {
             fn on_clipboard_read<'t>(
                 &mut self,
-                _terminal: &'t Terminal<'_>,
+                _terminal: &'t TerminalView<'_>,
                 request: ClipboardRead<'t>,
             ) -> Replied {
                 self.seen.push(SeenRead {
@@ -2637,7 +2656,7 @@ mod tests {
         impl OnClipboardWrite for Handler {
             fn on_clipboard_write<'t>(
                 &mut self,
-                _terminal: &'t Terminal<'_>,
+                _terminal: &'t TerminalView<'_>,
                 write: ClipboardWrite<'t>,
             ) -> Replied {
                 // Record rather than assert here: a panic in a callback
@@ -2719,14 +2738,14 @@ mod tests {
                 output: Vec<u8>,
             }
             impl OnPtyWrite for Handler {
-                fn on_pty_write<'t>(&mut self, _terminal: &'t Terminal<'_>, data: &'t [u8]) {
+                fn on_pty_write<'t>(&mut self, _terminal: &'t TerminalView<'_>, data: &'t [u8]) {
                     self.output.extend_from_slice(data);
                 }
             }
             impl OnClipboardWrite for Handler {
                 fn on_clipboard_write<'t>(
                     &mut self,
-                    _terminal: &'t Terminal<'_>,
+                    _terminal: &'t TerminalView<'_>,
                     write: ClipboardWrite<'t>,
                 ) -> Replied {
                     self.written
@@ -2773,7 +2792,7 @@ mod tests {
             events: Vec<bool>,
         }
         impl OnRenderHold for Handler {
-            fn on_render_hold(&mut self, _terminal: &Terminal<'_>, held: bool) {
+            fn on_render_hold(&mut self, _terminal: &TerminalView<'_>, held: bool) {
                 self.events.push(held);
             }
         }
@@ -2859,7 +2878,7 @@ mod tests {
         impl OnUnknownSequence for Handler {
             fn on_unknown_sequence<'t>(
                 &mut self,
-                _terminal: &'t Terminal<'_>,
+                _terminal: &'t TerminalView<'_>,
                 sequence: UnknownSequence<'t>,
             ) {
                 // Record rather than assert: a panic in a callback aborts the
@@ -2921,7 +2940,7 @@ mod tests {
             callback_count: usize,
         }
         impl OnTitleChanged for Handler {
-            fn on_title_changed(&mut self, terminal: &Terminal<'_>) {
+            fn on_title_changed(&mut self, terminal: &TerminalView<'_>) {
                 self.callback_count += 1;
                 let title = terminal
                     .title()
@@ -2961,7 +2980,7 @@ mod tests {
             callback_count: usize,
         }
         impl OnPwdChanged for Handler {
-            fn on_pwd_changed(&mut self, terminal: &Terminal<'_>) {
+            fn on_pwd_changed(&mut self, terminal: &TerminalView<'_>) {
                 self.callback_count += 1;
                 let pwd = terminal
                     .pwd()
@@ -3006,7 +3025,7 @@ mod tests {
             title_in_callback: Option<Vec<u8>>,
         }
         impl OnReset for Handler {
-            fn on_reset(&mut self, terminal: &Terminal<'_>) {
+            fn on_reset(&mut self, terminal: &TerminalView<'_>) {
                 self.callback_count += 1;
                 // Record rather than assert here: a panic in a callback
                 // aborts the whole test binary.
@@ -3067,7 +3086,7 @@ mod tests {
         impl OnDesktopNotification for Handler {
             fn on_desktop_notification<'t>(
                 &mut self,
-                _terminal: &'t Terminal<'_>,
+                _terminal: &'t TerminalView<'_>,
                 notif: DesktopNotification<'t>,
             ) {
                 self.seen
@@ -3138,14 +3157,14 @@ mod tests {
             output: Vec<u8>,
         }
         impl OnPtyWrite for Handler {
-            fn on_pty_write<'t>(&mut self, _terminal: &'t Terminal<'_>, data: &'t [u8]) {
+            fn on_pty_write<'t>(&mut self, _terminal: &'t TerminalView<'_>, data: &'t [u8]) {
                 self.output.extend_from_slice(data);
             }
         }
         impl OnProgramStatus for Handler {
             fn on_program_status<'t>(
                 &mut self,
-                _terminal: &'t Terminal<'_>,
+                _terminal: &'t TerminalView<'_>,
                 report: ProgramStatus<'t>,
             ) {
                 self.seen.push(SeenStatus {
@@ -3293,7 +3312,7 @@ mod tests {
         impl OnProgramStatus for Handler {
             fn on_program_status<'t>(
                 &mut self,
-                _terminal: &'t Terminal<'_>,
+                _terminal: &'t TerminalView<'_>,
                 report: ProgramStatus<'t>,
             ) {
                 self.seen.push((report.state().ok(), report.id().to_vec()));
@@ -3397,7 +3416,7 @@ mod tests {
         impl OnSemanticPrompt for Handler {
             fn on_semantic_prompt<'t>(
                 &mut self,
-                _terminal: &'t Terminal<'_>,
+                _terminal: &'t TerminalView<'_>,
                 event: SemanticPrompt<'t>,
             ) {
                 self.seen.push(SeenPrompt {
@@ -3521,7 +3540,7 @@ mod tests {
         impl OnResizeWindow for Handler {
             fn on_resize_window(
                 &mut self,
-                _terminal: &Terminal<'_>,
+                _terminal: &TerminalView<'_>,
                 request: ResizeWindow,
             ) -> Option<SizeReportSize> {
                 self.seen.push(request);
@@ -3566,14 +3585,14 @@ mod tests {
     impl OnResizeWindow for Resizer {
         fn on_resize_window(
             &mut self,
-            _terminal: &Terminal<'_>,
+            _terminal: &TerminalView<'_>,
             _request: ResizeWindow,
         ) -> Option<SizeReportSize> {
             Some(self.size)
         }
     }
     impl OnPtyWrite for Resizer {
-        fn on_pty_write(&mut self, _terminal: &Terminal<'_>, data: &[u8]) {
+        fn on_pty_write(&mut self, _terminal: &TerminalView<'_>, data: &[u8]) {
             self.pty.extend_from_slice(data);
         }
     }
@@ -3784,7 +3803,7 @@ mod miri_soundness {
         impl OnResizeWindow for Handler {
             fn on_resize_window(
                 &mut self,
-                _terminal: &Terminal<'_>,
+                _terminal: &TerminalView<'_>,
                 request: ResizeWindow,
             ) -> Option<SizeReportSize> {
                 self.seen.push(request);
@@ -3828,7 +3847,7 @@ mod miri_soundness {
         impl OnResizeWindow for Handler {
             fn on_resize_window(
                 &mut self,
-                _terminal: &Terminal<'_>,
+                _terminal: &TerminalView<'_>,
                 _request: ResizeWindow,
             ) -> Option<SizeReportSize> {
                 self.pty.push(b'>');
@@ -3841,7 +3860,7 @@ mod miri_soundness {
             }
         }
         impl OnPtyWrite for Handler {
-            fn on_pty_write(&mut self, _terminal: &Terminal<'_>, data: &[u8]) {
+            fn on_pty_write(&mut self, _terminal: &TerminalView<'_>, data: &[u8]) {
                 self.pty.extend_from_slice(data);
             }
         }
@@ -3874,7 +3893,7 @@ mod miri_soundness {
         impl OnUnknownSequence for Handler {
             fn on_unknown_sequence<'t>(
                 &mut self,
-                _terminal: &'t Terminal<'_>,
+                _terminal: &'t TerminalView<'_>,
                 sequence: UnknownSequence<'t>,
             ) {
                 self.seen.push(match sequence {

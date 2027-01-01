@@ -32,7 +32,7 @@ use libghostty_vt::{
     report::{ColorScheme, SizeReportSize},
     selection::gesture::{DragEvent, Geometry, Gesture, PressEvent, ReleaseEvent},
     sys::{self, DecodePng, DecodedImage},
-    terminal::{ScrollViewport, Terminal},
+    terminal::{ScrollViewport, Terminal, TerminalView},
 };
 
 use crate::pty::{Child, Pty, PtyError};
@@ -76,7 +76,7 @@ struct Handler {
 /// mode queries, device attributes, etc.).  Without this, programs like
 /// vim and tmux that probe terminal capabilities would hang.
 impl effect::OnPtyWrite for Handler {
-    fn on_pty_write(&mut self, _terminal: &Terminal<'_>, data: &[u8]) {
+    fn on_pty_write(&mut self, _terminal: &TerminalView<'_>, data: &[u8]) {
         self.pty.write(data);
     }
 }
@@ -84,7 +84,7 @@ impl effect::OnPtyWrite for Handler {
 /// size effect — responds to XTWINOPS size queries (CSI 14/16/18 t)
 /// so programs can discover the terminal geometry in cells and pixels.
 impl effect::OnSize for Handler {
-    fn on_size(&mut self, _terminal: &Terminal<'_>) -> Option<SizeReportSize> {
+    fn on_size(&mut self, _terminal: &TerminalView<'_>) -> Option<SizeReportSize> {
         Some(SizeReportSize {
             rows: self.rows,
             columns: self.cols,
@@ -100,7 +100,7 @@ impl effect::OnSize for Handler {
 impl effect::OnDeviceAttributes for Handler {
     fn on_device_attributes(
         &mut self,
-        _terminal: &Terminal<'_>,
+        _terminal: &TerminalView<'_>,
     ) -> Option<effect::DeviceAttributes> {
         Some(effect::DeviceAttributes {
             // DA1: VT220-level with a few common features.
@@ -126,7 +126,7 @@ impl effect::OnDeviceAttributes for Handler {
 
 /// xtversion effect — responds to CSI > q with our application name.
 impl effect::OnXtversion for Handler {
-    fn on_xtversion<'t>(&mut self, _terminal: &'t Terminal<'_>) -> Option<&'t [u8]> {
+    fn on_xtversion<'t>(&mut self, _terminal: &'t TerminalView<'_>) -> Option<&'t [u8]> {
         Some(b"ghostling-rs")
     }
 }
@@ -135,7 +135,7 @@ impl effect::OnXtversion for Handler {
 /// We don't have any API to query the OS color scheme, so we return
 /// `None` to silently ignore the query rather than guessing.
 impl effect::OnColorScheme for Handler {
-    fn on_color_scheme<'t>(&mut self, _terminal: &'t Terminal<'_>) -> Option<ColorScheme> {
+    fn on_color_scheme<'t>(&mut self, _terminal: &'t TerminalView<'_>) -> Option<ColorScheme> {
         None
     }
 }
